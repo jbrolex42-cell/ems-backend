@@ -26,7 +26,7 @@ const membershipSchema = new mongoose.Schema({
   transactionId: String,
   invoiceNumber: String,
   emergenciesUsed: { type: Number, default: 0 },
-  emergenciesAllowed: { type: Number, default: -1 } // -1 = unlimited
+  emergenciesAllowed: { type: Number, default: -1 }
 }, { timestamps: true });
 
 membershipSchema.pre('save', function(next) {

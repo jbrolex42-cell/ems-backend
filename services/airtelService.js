@@ -9,9 +9,6 @@ const AIRTEL_BASE_URL =
     ? "https://openapi.airtel.africa"
     : "https://openapiuat.airtel.africa";
 
-/**
- * Get Airtel Money OAuth token.
- */
 export async function getAirtelAccessToken() {
   const clientId =
     process.env.AIRTEL_CLIENT_ID;
@@ -53,9 +50,6 @@ export async function getAirtelAccessToken() {
   return response.data.access_token;
 }
 
-/**
- * Initiate Airtel Money payment.
- */
 export async function initiateAirtelPayment({
   phone,
   amount,

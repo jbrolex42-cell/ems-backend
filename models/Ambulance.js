@@ -26,26 +26,22 @@ const ambulanceSchema = new mongoose.Schema({
 
   location: {
     type:        { type: String, default: 'Point' },
-    coordinates: { type: [Number], default: [36.8219, -1.2921] }, // [lng, lat]
+    coordinates: { type: [Number], default: [36.8219, -1.2921] },
   },
 
   county:   { type: String, required: true },
   capacity: { type: Number, default: 2, min: 1, max: 20 },
-
-  // Flexible equipment list — matches the frontend's EQUIPMENT_CATEGORIES picker
   equipment: {
     type: [String],
     default: [],
   },
 
-  // Licensing
   kmpldc: {
     licenseNumber: String,
     expiryDate:    Date,
     isValid:       { type: Boolean, default: false },
   },
 
-  // Roadworthiness
   roadworthiness: {
     lastInspection: Date,
     nextInspection: Date,
@@ -54,7 +50,7 @@ const ambulanceSchema = new mongoose.Schema({
 
   notes:               { type: String, default: '' },
   totalTrips:          { type: Number, default: 0 },
-  averageResponseTime: { type: Number, default: 0 }, // minutes
+  averageResponseTime: { type: Number, default: 0 },
   isActive:            { type: Boolean, default: true },
   lastPing:            { type: Date, default: Date.now },
 

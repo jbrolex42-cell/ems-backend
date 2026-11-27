@@ -1,14 +1,9 @@
-// routes/updateRoutes.js
-// Handles CRUD for EMS update posts.
-// On DELETE and PUT, it also removes stale Cloudinary assets.
-
 const express = require('express');
 const router  = express.Router();
-const Update  = require('../models/Update'); // your Mongoose model
+const Update  = require('../models/Update');
 const { cloudinary } = require('../config/cloudinary');
 const { protect, adminOnly } = require('../middleware/auth');
 
-/* ── Helper: destroy a Cloudinary asset (safe — won't throw) ─────────── */
 async function destroyCloudinaryAsset(publicId, resourceType = 'image') {
   if (!publicId) return;
   try {
@@ -18,7 +13,6 @@ async function destroyCloudinaryAsset(publicId, resourceType = 'image') {
   }
 }
 
-/* ── GET /api/updates ─────────────────────────────────────────────────── */
 router.get('/', async (req, res) => {
   try {
     const { page = 1, limit = 15, type } = req.query;
@@ -37,7 +31,6 @@ router.get('/', async (req, res) => {
   }
 });
 
-/* ── POST /api/updates ────────────────────────────────────────────────── */
 router.post('/', protect, adminOnly, async (req, res) => {
   try {
     const { title, summary, body, type, mediaUrl, mediaPublicId, mediaResourceType } = req.body;
@@ -59,7 +52,6 @@ router.post('/', protect, adminOnly, async (req, res) => {
   }
 });
 
-/* ── PUT /api/updates/:id ─────────────────────────────────────────────── */
 router.put('/:id', protect, adminOnly, async (req, res) => {
   try {
     const { title, summary, body, type, mediaUrl, mediaPublicId, mediaResourceType } = req.body;
@@ -67,13 +59,11 @@ router.put('/:id', protect, adminOnly, async (req, res) => {
 
     if (!post) return res.status(404).json({ message: 'Post not found' });
 
-    // If media has changed and the old post had a Cloudinary asset, delete the old one
     const mediaChanged = mediaPublicId && mediaPublicId !== post.mediaPublicId;
     if (mediaChanged && post.mediaPublicId) {
       await destroyCloudinaryAsset(post.mediaPublicId, post.mediaResourceType);
     }
 
-    // If media was cleared entirely
     const mediaCleared = !mediaUrl && post.mediaPublicId;
     if (mediaCleared) {
       await destroyCloudinaryAsset(post.mediaPublicId, post.mediaResourceType);
@@ -94,13 +84,11 @@ router.put('/:id', protect, adminOnly, async (req, res) => {
   }
 });
 
-/* ── DELETE /api/updates/:id ──────────────────────────────────────────── */
 router.delete('/:id', protect, adminOnly, async (req, res) => {
   try {
     const post = await Update.findById(req.params.id);
     if (!post) return res.status(404).json({ message: 'Post not found' });
 
-    // Delete the Cloudinary asset before removing the DB record
     if (post.mediaPublicId) {
       await destroyCloudinaryAsset(post.mediaPublicId, post.mediaResourceType);
     }

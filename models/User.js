@@ -44,15 +44,11 @@ const userSchema = new mongoose.Schema({
   refreshToken:        String,
   lastLogin:           Date,
   totalEmergencies:    { type: Number, default: 0 },
-
-  // ── EMT-specific fields ──────────────────────────────────────
   status:        { type: String, enum: ['available','on_call','unavailable'], default: 'available' },
   badgeNumber:   { type: String },
   station:       { type: String },
   ambulanceUnit: { type: String },
   certification: { type: String },
-
-  // ── Mobile app push notifications ───────────────────────────
   expoPushToken: { type: String, default: null }
 
 }, { timestamps: true });

@@ -1,8 +1,6 @@
 const multer = require('multer');
 const { CloudinaryStorage } = require('multer-storage-cloudinary');
 const cloudinary = require('../config/cloudinary');
-
-// Images storage (news, articles, photos)
 const imageStorage = new CloudinaryStorage({
   cloudinary,
   params: {
@@ -12,7 +10,6 @@ const imageStorage = new CloudinaryStorage({
   },
 });
 
-// Video storage
 const videoStorage = new CloudinaryStorage({
   cloudinary,
   params: {
@@ -24,15 +21,14 @@ const videoStorage = new CloudinaryStorage({
 
 const uploadImage = multer({
   storage: imageStorage,
-  limits: { fileSize: 10 * 1024 * 1024 }, // 10MB
+  limits: { fileSize: 10 * 1024 * 1024 },
 });
 
 const uploadVideo = multer({
   storage: videoStorage,
-  limits: { fileSize: 100 * 1024 * 1024 }, // 100MB
+  limits: { fileSize: 100 * 1024 * 1024 },
 });
 
-// Generic upload — detects by mimetype
 const uploadAny = multer({
   storage: new CloudinaryStorage({
     cloudinary,

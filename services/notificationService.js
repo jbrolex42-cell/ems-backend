@@ -1,14 +1,6 @@
-// services/notificationService.js
 const Notification = require('../models/Notification');
 const User         = require('../models/User');
 
-// ─────────────────────────────────────────────────────────────────────────────
-// LOW-LEVEL HELPERS
-// ─────────────────────────────────────────────────────────────────────────────
-
-/**
- * Save a notification to DB and emit it to a socket room.
- */
 async function notifyUser(io, recipientId, payload, socketRoom, socketEvent) {
   try {
     const notif = await Notification.create({
@@ -27,9 +19,6 @@ async function notifyUser(io, recipientId, payload, socketRoom, socketEvent) {
   }
 }
 
-/**
- * Notify all admins + superadmins (DB insert + socket broadcast to admin_room).
- */
 async function notifyAdmins(io, payload) {
   try {
     const admins = await User.find({ role: { $in: ['admin', 'superadmin'] } }, '_id').lean();
@@ -61,32 +50,16 @@ async function notifyAdmins(io, payload) {
   }
 }
 
-/**
- * Notify a specific EMT (DB + socket to emt_{emtId} room).
- */
 async function notifyEmt(io, emtId, payload) {
   return notifyUser(io, emtId, payload, `emt_${emtId}`, payload.type);
 }
 
-/**
- * Notify the patient on an emergency (DB + socket to emergency_{emergencyId} room).
- */
 async function notifyPatient(io, patientId, emergencyId, payload) {
   return notifyUser(io, patientId, payload, `emergency_${emergencyId}`, payload.type);
 }
 
-
-// ─────────────────────────────────────────────────────────────────────────────
-// NAMED HELPERS — used by emergencyController.js
-// ─────────────────────────────────────────────────────────────────────────────
-
-/**
- * Confirm emergency receipt to patient + send SMS.
- * Called right after Emergency.create().
- */
 async function notifyEmergencyConfirmed(patientUser, emergency, etaMinutes) {
   try {
-    // In-app notification (no io needed — patient gets it next time panel opens)
     await Notification.create({
       recipient: patientUser._id,
       type:      'emergency_dispatched',
@@ -99,7 +72,6 @@ async function notifyEmergencyConfirmed(patientUser, emergency, etaMinutes) {
       meta: { emergencyId: emergency._id },
     });
 
-    // SMS (best-effort — don't crash if SMS fails)
     try {
       const { sendSMS } = require('../utils/smsService');
       await sendSMS(
@@ -116,10 +88,6 @@ async function notifyEmergencyConfirmed(patientUser, emergency, etaMinutes) {
   }
 }
 
-/**
- * Notify patient of a status change on their emergency.
- * Called from updateStatus().
- */
 async function notifyStatusChange(patientUser, emergency, newStatus) {
   const titleMap = {
     dispatched:   '🚑 Responder Dispatched',
@@ -153,10 +121,6 @@ async function notifyStatusChange(patientUser, emergency, newStatus) {
   }
 }
 
-/**
- * Notify emergency contacts by SMS when a patient requests help.
- * Called from createEmergency().
- */
 async function notifyEmergencyContacts(contacts, patientUser, emergency) {
   try {
     const { sendSMS } = require('../utils/smsService');
@@ -175,10 +139,6 @@ async function notifyEmergencyContacts(contacts, patientUser, emergency) {
   }
 }
 
-/**
- * Notify an EMT they have been dispatched to an emergency.
- * Called from createEmergency() when a unit is auto-dispatched.
- */
 async function notifyEMTDispatch(emtUser, emergency, patientUser) {
   try {
     await Notification.create({
@@ -191,7 +151,6 @@ async function notifyEMTDispatch(emtUser, emergency, patientUser) {
       meta: { emergencyId: emergency._id },
     });
 
-    // SMS to EMT (best-effort)
     try {
       const { sendSMS } = require('../utils/smsService');
       await sendSMS(
@@ -208,10 +167,6 @@ async function notifyEMTDispatch(emtUser, emergency, patientUser) {
   }
 }
 
-/**
- * Notify all admins of a critical emergency with no available units.
- * Called from createEmergency() when dispatchBestUnit() returns null.
- */
 async function notifyAdminCritical(emergency, patientUser) {
   try {
     const admins = await User.find({ role: { $in: ['admin', 'superadmin'] } }, '_id').lean();
@@ -234,14 +189,11 @@ async function notifyAdminCritical(emergency, patientUser) {
   }
 }
 
-
 module.exports = {
-  // Low-level (used by other controllers)
   notifyUser,
   notifyAdmins,
   notifyEmt,
   notifyPatient,
-  // Named (used by emergencyController.js)
   notifyEmergencyConfirmed,
   notifyStatusChange,
   notifyEmergencyContacts,

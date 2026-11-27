@@ -12,7 +12,6 @@ const connectDB = async () => {
 const seedData = async () => {
   await connectDB();
 
-  // ── SuperAdmin ────────────────────────────────────────────
   const adminEmail = process.env.ADMIN_EMAIL || 'admin@ems.co.ke';
   const adminPass  = process.env.ADMIN_PASSWORD || 'Admin@2026!';
   const existingAdmin = await User.findOne({ email: adminEmail });
@@ -23,12 +22,11 @@ const seedData = async () => {
       password: adminPass, role: 'superadmin',
       isVerified: true, isActive: true
     });
-    console.log('✅ Superadmin:', adminEmail, '/', adminPass);
+    console.log('Superadmin:', adminEmail, '/', adminPass);
   } else {
-    console.log('ℹ️  Superadmin already exists');
+    console.log('Superadmin already exists');
   }
 
-  // ── Admin user ────────────────────────────────────────────
   const existing2 = await User.findOne({ email: 'manager@ems.co.ke' });
   if (!existing2) {
     await User.create({
@@ -37,10 +35,9 @@ const seedData = async () => {
       password: 'Manager@2026!', role: 'admin',
       isVerified: true, isActive: true
     });
-    console.log('✅ Admin: manager@ems.co.ke / Manager@2026!');
+    console.log('Admin: manager@ems.co.ke / Manager@2026!');
   }
 
-  // ── Demo EMT ──────────────────────────────────────────────
   let emtUser = await User.findOne({ email: 'emt@ems.co.ke' });
   if (!emtUser) {
     emtUser = await User.create({
@@ -49,10 +46,9 @@ const seedData = async () => {
       password: 'EMT@2026!', role: 'emt',
       isVerified: true, isActive: true
     });
-    console.log('✅ EMT: emt@ems.co.ke / EMT@2026!');
+    console.log('EMT: emt@ems.co.ke / EMT@2026!');
   }
 
-  // ── Demo Patient ──────────────────────────────────────────
   const existing4 = await User.findOne({ email: 'patient@ems.co.ke' });
   if (!existing4) {
     await User.create({
@@ -67,10 +63,9 @@ const seedData = async () => {
       'membership.status': 'active',
       'membership.expiryDate': new Date(Date.now() + 365 * 24 * 60 * 60 * 1000)
     });
-    console.log('✅ Patient: patient@ems.co.ke / Patient@2026!');
+    console.log('Patient: patient@ems.co.ke / Patient@2026!');
   }
 
-  // ── Hospitals ─────────────────────────────────────────────
   const hospitals = [
     { name: 'Kenyatta National Hospital', type: 'public', level: 'level_6', county: 'Nairobi', address: 'Hospital Road, Upper Hill, Nairobi', phone: '020 2726300', location: { type: 'Point', coordinates: [36.8045, -1.3014] }, shaEmpanelled: true, shaFacilityCode: 'KNH-001', capabilities: { icu: true, emergency: true, surgery: true, maternity: true, bloodBank: true, dialysis: true }, beds: { total: 1800, emergency: 120, icu: 40, available: 35 } },
     { name: 'Nairobi Hospital', type: 'private', level: 'level_5', county: 'Nairobi', address: 'Argwings Kodhek Road, Hurlingham', phone: '020 2845000', location: { type: 'Point', coordinates: [36.7930, -1.2993] }, shaEmpanelled: true, shaFacilityCode: 'NBH-001', capabilities: { icu: true, emergency: true, surgery: true, maternity: true, dialysis: true }, beds: { total: 350, emergency: 30, icu: 20, available: 12 } },
@@ -87,7 +82,6 @@ const seedData = async () => {
     if (!exists) { await Hospital.create(h); console.log(`✅ Hospital: ${h.name}`); }
   }
 
-  // ── Ambulances ────────────────────────────────────────────
   const ambulances = [
     { registrationNumber: 'KDA 001A', type: 'ALS', county: 'Nairobi', status: 'available', location: { type: 'Point', coordinates: [36.8219, -1.2921] }, provider: { name: 'EMS Kenya Fleet', contact: '0700395395', county: 'Nairobi' }, equipment: { defibrillator: true, ventilator: true, oxygenLevel: 95, oxygenCylinders: 3, traumaKit: true, pulseOximeter: true, stretcher: true, bloodProducts: true }, kmpldc: { licenseNumber: 'KMPDC-ALS-001', isValid: true }, roadworthiness: { isRoadworthy: true } },
     { registrationNumber: 'KDB 002B', type: 'BLS', county: 'Nairobi', status: 'available', location: { type: 'Point', coordinates: [36.8100, -1.3000] }, provider: { name: 'EMS Kenya Fleet', contact: '0700395395', county: 'Nairobi' }, equipment: { defibrillator: false, oxygenLevel: 80, oxygenCylinders: 2, traumaKit: true, pulseOximeter: true, stretcher: true }, kmpldc: { licenseNumber: 'KMPDC-BLS-002', isValid: true }, roadworthiness: { isRoadworthy: true } },
@@ -99,12 +93,11 @@ const seedData = async () => {
   ];
 
   for (const a of ambulances) {
-    // Assign demo EMT to Nairobi ambulances
     if (!a.emt && emtUser && a.county === 'Nairobi') {
       a.emt = emtUser._id;
     }
     const exists = await Ambulance.findOne({ registrationNumber: a.registrationNumber });
-    if (!exists) { await Ambulance.create(a); console.log(`✅ Ambulance: ${a.registrationNumber} (${a.type})`); }
+    if (!exists) { await Ambulance.create(a); console.log(` Ambulance: ${a.registrationNumber} (${a.type})`); }
   }
 
   console.log('\n🎉 Seeding complete!\n');

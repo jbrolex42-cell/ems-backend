@@ -1,11 +1,3 @@
-/**
- * AI Triage Service
- * Rule-based NLP triage engine for Kenyan emergency scenarios
- * Supports Swahili and English keyword detection
- * In production: integrate with OpenAI GPT or Google Healthcare NLP API
- */
-
-// Keyword maps for emergency classification
 const emergencyKeywords = {
   cardiac: {
     en: ['heart attack', 'cardiac', 'chest pain', 'chest pressure', 'heart', 'palpitation', 'defibrillator', 'cpr needed', 'not breathing', 'pulse gone', 'collapsed', 'blue lips'],
@@ -51,10 +43,6 @@ const emergencyKeywords = {
   }
 };
 
-/**
- * Perform NLP triage on emergency description
- * Returns triage score, type, severity, and guidance
- */
 const analyzeEmergency = (description = '', selectedType = '') => {
   const text = description.toLowerCase().trim();
 
@@ -90,7 +78,6 @@ const analyzeEmergency = (description = '', selectedType = '') => {
     }
   }
 
-  // Severity modifiers
   const criticalModifiers = ['not responding', 'unconscious', 'not breathing', 'no pulse', 'hakuna mapigo', 'amezimia', 'hayupo'];
   const hasCriticalModifier = criticalModifiers.some(m => text.includes(m));
   if (hasCriticalModifier && detectedSeverity !== 'critical') {
@@ -98,7 +85,6 @@ const analyzeEmergency = (description = '', selectedType = '') => {
     highestScore = Math.min(10, highestScore + 2);
   }
 
-  // Age modifiers
   const childModifiers = ['child', 'baby', 'infant', 'newborn', 'mtoto', 'watoto', 'years old'];
   const isChild = childModifiers.some(m => text.includes(m));
   if (isChild) highestScore = Math.min(10, highestScore + 1);
@@ -118,9 +104,6 @@ const analyzeEmergency = (description = '', selectedType = '') => {
   };
 };
 
-/**
- * Pre-arrival first aid guidance for bystanders
- */
 const getFirstAidGuidance = (emergencyType) => {
   const guidance = {
     cardiac: [
@@ -183,9 +166,6 @@ const getFirstAidGuidance = (emergencyType) => {
   return guidance[emergencyType] || guidance.general;
 };
 
-/**
- * Estimate required equipment based on triage
- */
 const getEquipmentNeeds = (emergencyType, triageScore) => {
   const needs = {
     cardiac: { defibrillator: true, oxygen: true, iv_access: true },

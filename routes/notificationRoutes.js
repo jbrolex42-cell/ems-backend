@@ -1,11 +1,8 @@
-// routes/notificationRoutes.js
 const express = require('express');
 const router  = express.Router();
 const { protect } = require('../middleware/authMiddleware');
 const Notification = require('../models/Notification');
 
-// ── GET /api/notifications ─────────────────────────────────────────
-// Returns the caller's most recent notifications + unread count
 router.get('/', protect, async (req, res) => {
   try {
     const limit = Math.min(parseInt(req.query.limit) || 30, 100);
@@ -22,7 +19,6 @@ router.get('/', protect, async (req, res) => {
   }
 });
 
-// ── PATCH /api/notifications/read-all ─────────────────────────────
 router.patch('/read-all', protect, async (req, res) => {
   try {
     await Notification.updateMany(
@@ -35,7 +31,6 @@ router.patch('/read-all', protect, async (req, res) => {
   }
 });
 
-// ── PATCH /api/notifications/:id/read ─────────────────────────────
 router.patch('/:id/read', protect, async (req, res) => {
   try {
     await Notification.findOneAndUpdate(
@@ -48,7 +43,6 @@ router.patch('/:id/read', protect, async (req, res) => {
   }
 });
 
-// ── DELETE /api/notifications/clear ───────────────────────────────
 router.delete('/clear', protect, async (req, res) => {
   try {
     await Notification.deleteMany({ recipient: req.user._id });

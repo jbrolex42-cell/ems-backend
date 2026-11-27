@@ -13,11 +13,6 @@ const {
   initiateAirtelPayment,
 } = require("../services/airtelService");
 
-
-/* =========================================================
-   PHONE NUMBER
-========================================================= */
-
 function normalizePhone(phone) {
   let value = String(phone || "")
     .trim()
@@ -35,11 +30,6 @@ function normalizePhone(phone) {
   return value;
 }
 
-
-/* =========================================================
-   AMOUNT
-========================================================= */
-
 function validateAmount(amount) {
   const value = Number(amount);
 
@@ -49,11 +39,6 @@ function validateAmount(amount) {
 
   return Math.round(value);
 }
-
-
-/* =========================================================
-   ERROR MESSAGE
-========================================================= */
 
 function getErrorMessage(error, fallback) {
   return (
@@ -65,11 +50,6 @@ function getErrorMessage(error, fallback) {
     fallback
   );
 }
-
-
-/* =========================================================
-   ADMIN SOCKET NOTIFICATION
-========================================================= */
 
 function emitDonationUpdate(req, donation) {
   try {
@@ -105,13 +85,11 @@ function emitDonationUpdate(req, donation) {
       updatedAt: donation.updatedAt,
     };
 
-    // Send to all connected admins.
     io.to("admin_room").emit(
       "donation_updated",
       payload
     );
 
-    // Also emit globally for compatibility.
     io.emit("donation_updated", payload);
 
     console.log(
@@ -126,11 +104,6 @@ function emitDonationUpdate(req, donation) {
     );
   }
 }
-
-
-/* =========================================================
-   CREATE DONATION RECORD
-========================================================= */
 
 async function createDonationRecord({
   name,
@@ -163,11 +136,6 @@ async function createDonationRecord({
     status: "processing",
   });
 }
-
-
-/* =========================================================
-   DONATION RESPONSE
-========================================================= */
 
 function donationResponse(donation) {
   return {
@@ -235,12 +203,6 @@ function donationResponse(donation) {
   };
 }
 
-
-/* =========================================================
-   CREATE DONATION
-   POST /api/donations
-========================================================= */
-
 async function createDonation(req, res) {
   try {
     const {
@@ -301,11 +263,6 @@ async function createDonation(req, res) {
           "Unsupported payment method.",
       });
     }
-
-
-    /* =====================================================
-       M-PESA
-    ===================================================== */
 
     if (method === "mpesa") {
       const donation =
@@ -422,11 +379,6 @@ async function createDonation(req, res) {
       }
     }
 
-
-    /* =====================================================
-       KCB
-    ===================================================== */
-
     if (method === "kcb") {
       const donation =
         await createDonationRecord({
@@ -538,11 +490,6 @@ async function createDonation(req, res) {
         });
       }
     }
-
-
-    /* =====================================================
-       AIRTEL MONEY
-    ===================================================== */
 
     if (method === "airtel") {
       const donation =
@@ -658,11 +605,6 @@ async function createDonation(req, res) {
       }
     }
 
-
-    /* =====================================================
-       BANK
-    ===================================================== */
-
     if (method === "bank") {
       return createBankDonation(req, res);
     }
@@ -689,12 +631,6 @@ async function createDonation(req, res) {
     });
   }
 }
-
-
-/* =========================================================
-   M-PESA CALLBACK
-   POST /api/donations/mpesa/callback
-========================================================= */
 
 async function mpesaCallback(req, res) {
   try {
@@ -798,7 +734,6 @@ async function mpesaCallback(req, res) {
 
     await donation.save();
 
-    // Notify admin dashboard.
     emitDonationUpdate(req, donation);
 
     console.log(
@@ -823,12 +758,6 @@ async function mpesaCallback(req, res) {
     });
   }
 }
-
-
-/* =========================================================
-   KCB CALLBACK
-   POST /api/donations/kcb/callback
-========================================================= */
 
 async function kcbCallback(req, res) {
   try {
@@ -984,12 +913,6 @@ async function kcbCallback(req, res) {
     });
   }
 }
-
-
-/* =========================================================
-   AIRTEL CALLBACK
-   POST /api/donations/airtel/callback
-========================================================= */
 
 async function airtelCallback(req, res) {
   try {
@@ -1155,12 +1078,6 @@ async function airtelCallback(req, res) {
   }
 }
 
-
-/* =========================================================
-   DONATION STATUS
-   GET /api/donations/status/:id
-========================================================= */
-
 async function getDonationStatus(req, res) {
   try {
     const { id } =
@@ -1214,12 +1131,6 @@ async function getDonationStatus(req, res) {
     });
   }
 }
-
-
-/* =========================================================
-   QUERY M-PESA
-   GET /api/donations/:id/query
-========================================================= */
 
 async function queryDonationPayment(
   req,
@@ -1324,12 +1235,6 @@ async function queryDonationPayment(
     });
   }
 }
-
-
-/* =========================================================
-   BANK DONATION
-   POST /api/donations/bank
-========================================================= */
 
 async function createBankDonation(
   req,
@@ -1461,11 +1366,6 @@ async function createBankDonation(
     });
   }
 }
-
-
-/* =========================================================
-   EXPORTS
-========================================================= */
 
 module.exports = {
   createDonation,

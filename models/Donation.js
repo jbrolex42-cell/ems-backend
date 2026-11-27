@@ -54,7 +54,6 @@ const donationSchema = new mongoose.Schema(
       index: true,
     },
 
-    // General payment information
     paymentReference: {
       type: String,
       default: "",
@@ -69,7 +68,6 @@ const donationSchema = new mongoose.Schema(
       index: true,
     },
 
-    // M-PESA
     merchantRequestId: {
       type: String,
       default: "",
@@ -93,7 +91,6 @@ const donationSchema = new mongoose.Schema(
       default: "",
     },
 
-    // KCB
     kcbTransactionId: {
       type: String,
       default: "",
@@ -106,7 +103,6 @@ const donationSchema = new mongoose.Schema(
       index: true,
     },
 
-    // Airtel Money
     airtelTransactionId: {
       type: String,
       default: "",
@@ -119,7 +115,6 @@ const donationSchema = new mongoose.Schema(
       index: true,
     },
 
-    // Bank
     bankReference: {
       type: String,
       default: "",
@@ -133,7 +128,6 @@ const donationSchema = new mongoose.Schema(
       trim: true,
     },
 
-    // Provider response
     resultCode: {
       type: String,
       default: "",

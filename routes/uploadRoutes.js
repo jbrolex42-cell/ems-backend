@@ -3,10 +3,7 @@ const router = express.Router();
 const multer = require('multer');
 const cloudinary = require('../config/cloudinary');
 const { protect, adminOnly } = require('../middleware/auth');
-
 const storage = multer.memoryStorage();
-
-// Media upload (admin only) — images, videos, up to 100MB
 const mediaUpload = multer({
   storage,
   limits: { fileSize: 100 * 1024 * 1024 },
@@ -29,7 +26,6 @@ const mediaUpload = multer({
   },
 });
 
-// Avatar upload (any logged-in user) — images only, up to 5MB
 const avatarUpload = multer({
   storage,
   limits: { fileSize: 5 * 1024 * 1024 },
@@ -44,10 +40,6 @@ const avatarUpload = multer({
   },
 });
 
-/**
- * POST /api/uploads/media
- * Admin/Superadmin only — upload images or videos for posts
- */
 router.post(
   '/media',
   protect,
@@ -95,10 +87,6 @@ router.post(
   }
 );
 
-/**
- * POST /api/uploads/avatar
- * Any logged-in user — upload their own profile photo
- */
 router.post(
   '/avatar',
   protect,
@@ -150,10 +138,6 @@ router.post(
   }
 );
 
-/**
- * DELETE /api/uploads/media
- * Admin/Superadmin only — delete a Cloudinary asset by publicId
- */
 router.delete('/media', protect, adminOnly, async (req, res) => {
   const { publicId, resourceType = 'image' } = req.body;
 

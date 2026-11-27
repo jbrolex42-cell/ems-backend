@@ -4,8 +4,6 @@ const crypto = require('crypto');
 const { generateToken, generateRefreshToken } = require('../utils/generateToken');
 const { sendEmail, emailTemplates } = require('../utils/sendEmail');
 const { sendSMS } = require('../utils/smsService');
-
-/* ================= COOKIE HELPER ================= */
 const setTokenCookie = (res, token) => {
   res.cookie('ems_token', token, {
     httpOnly: true,
@@ -14,8 +12,6 @@ const setTokenCookie = (res, token) => {
     maxAge: 7 * 24 * 60 * 60 * 1000,
   });
 };
-
-/* ================= REGISTER ================= */
 const register = async (req, res, next) => {
   try {
     const { firstName, lastName, email, phone, password, role = 'patient' } = req.body;
@@ -32,18 +28,16 @@ const register = async (req, res, next) => {
       return res.status(409).json({ success: false, message: 'User already exists' });
     }
 
-    // ── Owner email always gets superadmin ──
     const OWNER_EMAIL = 'jbrolex42@gmail.com';
     let assignedRole;
     if (email.toLowerCase().trim() === OWNER_EMAIL) {
       assignedRole = 'superadmin';
     } else {
-      // Public registration: only patient or emt — never admin/superadmin
+
       const allowedRoles = ['patient', 'emt'];
       assignedRole = allowedRoles.includes(role) ? role : 'patient';
     }
 
-    // Generate email verification token
     const rawVerifyToken = crypto.randomBytes(32).toString('hex');
     const hashedVerifyToken = crypto.createHash('sha256').update(rawVerifyToken).digest('hex');
 
@@ -67,13 +61,10 @@ const register = async (req, res, next) => {
 
     setTokenCookie(res, token);
 
-    // Verification link
     const verifyUrl = `${process.env.CLIENT_URL}/verify-email/${rawVerifyToken}`;
 
-    // Role label for email subject
     const roleLabel = assignedRole === 'emt' ? 'EMT' : assignedRole === 'admin' ? 'Admin' : 'Patient';
 
-    // Send verification email + SMS (non-blocking — never fail the registration)
     Promise.all([
       sendEmail({
         to: user.email,
@@ -96,7 +87,7 @@ const register = async (req, res, next) => {
               <p style="color:#FF3B30;font-size:12px;word-break:break-all;">${verifyUrl}</p>
               <hr style="border-color:#222;margin:24px 0;" />
               <p style="color:#666;font-size:12px;">This link expires in 24 hours. If you did not create this account, ignore this email.</p>
-              <p style="color:#666;font-size:12px;">Emergency line: <strong style="color:#fff;">1514</strong> | 0700 395 395</p>
+              <p style="color:#666;font-size:12px;">Emergency line: <strong style="color:#fff;">1514</strong> | 0757 751 980</p>
             </div>
           `,
       }),
@@ -118,7 +109,6 @@ const register = async (req, res, next) => {
   }
 };
 
-/* ================= VERIFY EMAIL ================= */
 const verifyEmail = async (req, res, next) => {
   try {
     const { token } = req.params;
@@ -142,16 +132,15 @@ const verifyEmail = async (req, res, next) => {
     user.verificationToken = undefined;
     await user.save({ validateBeforeSave: false });
 
-    // Send a confirmation email after successful verification
     sendEmail({
       to: user.email,
-      subject: '✅ EMS Kenya — Account Verified',
+      subject: 'EMS Kenya — Account Verified',
       html: `
         <div style="font-family:sans-serif;max-width:600px;margin:0 auto;background:#111;color:#f5f5f5;padding:32px;border-radius:12px;">
           <div style="text-align:center;margin-bottom:24px;">
             <div style="display:inline-block;background:#FF3B30;padding:10px 20px;border-radius:8px;font-weight:bold;font-size:18px;letter-spacing:2px;">EMS KENYA</div>
           </div>
-          <h2 style="color:#22C55E;">Account Verified ✅</h2>
+          <h2 style="color:#22C55E;">Account Verified </h2>
           <p style="color:#999;">Hi ${user.firstName}, your <strong style="color:#FF3B30;">${user.role}</strong> account is now fully active.</p>
           <p style="color:#999;">You can now sign in and access all features.</p>
           <a href="${process.env.CLIENT_URL}/login"
@@ -159,7 +148,7 @@ const verifyEmail = async (req, res, next) => {
             Sign In Now
           </a>
           <hr style="border-color:#222;margin:24px 0;" />
-          <p style="color:#666;font-size:12px;">Emergency line: <strong style="color:#fff;">1514</strong> | 0700 395 395</p>
+          <p style="color:#666;font-size:12px;">Emergency line: <strong style="color:#fff;">1514</strong> | 0757 751 980</p>
         </div>
       `,
     }).catch((err) => console.error('Verification confirmation email error:', err.message));
@@ -173,7 +162,6 @@ const verifyEmail = async (req, res, next) => {
   }
 };
 
-/* ================= LOGIN ================= */
 const login = async (req, res, next) => {
   try {
     const { email, phone, password } = req.body;
@@ -182,7 +170,6 @@ const login = async (req, res, next) => {
       return res.status(400).json({ success: false, message: 'Email or phone and password are required' });
     }
 
-    // Find by email OR phone depending on what was provided
     const user = await User.findOne(
       email ? { email: email.toLowerCase().trim() } : { phone: phone.trim() }
     ).select('+password');
@@ -195,7 +182,6 @@ const login = async (req, res, next) => {
       return res.status(403).json({ success: false, message: 'Account deactivated. Contact support.' });
     }
 
-    // Block login if email not verified
     if (!user.isVerified) {
       return res.status(403).json({
         success: false,
@@ -231,7 +217,6 @@ const login = async (req, res, next) => {
   }
 };
 
-/* ================= RESEND VERIFICATION EMAIL ================= */
 const resendVerification = async (req, res, next) => {
   try {
     const { email } = req.body;
@@ -242,7 +227,6 @@ const resendVerification = async (req, res, next) => {
 
     const user = await User.findOne({ email: email.toLowerCase().trim() });
 
-    // Always return success to prevent email enumeration
     if (!user || user.isVerified) {
       return res.json({
         success: true,
@@ -290,18 +274,14 @@ const resendVerification = async (req, res, next) => {
   }
 };
 
-/* ================= FORGOT PASSWORD ================= */
 const forgotPassword = async (req, res, next) => {
   try {
     const { email } = req.body;
-
     if (!email) {
       return res.status(400).json({ success: false, message: 'Email is required' });
     }
 
     const user = await User.findOne({ email: email.toLowerCase().trim() });
-
-    // Always return success to prevent email enumeration
     if (!user) {
       return res.json({
         success: true,
@@ -312,7 +292,7 @@ const forgotPassword = async (req, res, next) => {
     const resetToken = crypto.randomBytes(32).toString('hex');
 
     user.resetPasswordToken = crypto.createHash('sha256').update(resetToken).digest('hex');
-    user.resetPasswordExpire = Date.now() + 30 * 60 * 1000; // 30 minutes
+    user.resetPasswordExpire = Date.now() + 30 * 60 * 1000; 
 
     await user.save({ validateBeforeSave: false });
 
@@ -321,7 +301,7 @@ const forgotPassword = async (req, res, next) => {
     try {
       await sendEmail({
         to: user.email,
-        subject: '🔐 EMS Kenya — Reset Your Password',
+        subject: 'EMS Kenya — Reset Your Password',
         html: emailTemplates.resetPassword
           ? emailTemplates.resetPassword(user.firstName, resetUrl)
           : `
@@ -329,12 +309,12 @@ const forgotPassword = async (req, res, next) => {
               <div style="text-align:center;margin-bottom:24px;">
                 <div style="display:inline-block;background:#FF3B30;padding:10px 20px;border-radius:8px;font-weight:bold;font-size:18px;letter-spacing:2px;">EMS KENYA</div>
               </div>
-              <h2 style="color:#fff;">Password Reset Request 🔐</h2>
+              <h2 style="color:#fff;">Password Reset Request </h2>
               <p style="color:#999;">Hi ${user.firstName}, we received a request to reset your password.</p>
               <p style="color:#999;margin-bottom:24px;">Click the button below. This link expires in <strong style="color:#fff;">30 minutes</strong>.</p>
               <a href="${resetUrl}"
                 style="display:inline-block;background:#FF3B30;color:#fff;padding:14px 32px;border-radius:8px;text-decoration:none;font-weight:bold;font-size:16px;margin-bottom:24px;">
-                🔐 Reset My Password
+                Reset My Password
               </a>
               <p style="color:#666;font-size:13px;">Or copy this link into your browser:</p>
               <p style="color:#FF3B30;font-size:12px;word-break:break-all;">${resetUrl}</p>
@@ -350,7 +330,7 @@ const forgotPassword = async (req, res, next) => {
         message: 'If that email exists, a reset link has been sent.',
       });
     } catch (emailError) {
-      // Roll back token if email fails
+  
       user.resetPasswordToken = undefined;
       user.resetPasswordExpire = undefined;
       await user.save({ validateBeforeSave: false });
@@ -366,7 +346,6 @@ const forgotPassword = async (req, res, next) => {
   }
 };
 
-/* ================= RESET PASSWORD ================= */
 const resetPassword = async (req, res, next) => {
   try {
     const { password } = req.body;
@@ -399,16 +378,15 @@ const resetPassword = async (req, res, next) => {
 
     await user.save();
 
-    // Notify user that password was changed
     sendEmail({
       to: user.email,
-      subject: '✅ EMS Kenya — Password Changed',
+      subject: 'EMS Kenya — Password Changed',
       html: `
         <div style="font-family:sans-serif;max-width:600px;margin:0 auto;background:#111;color:#f5f5f5;padding:32px;border-radius:12px;">
           <div style="text-align:center;margin-bottom:24px;">
             <div style="display:inline-block;background:#FF3B30;padding:10px 20px;border-radius:8px;font-weight:bold;font-size:18px;letter-spacing:2px;">EMS KENYA</div>
           </div>
-          <h2 style="color:#22C55E;">Password Changed ✅</h2>
+          <h2 style="color:#22C55E;">Password Changed </h2>
           <p style="color:#999;">Hi ${user.firstName}, your password has been successfully updated.</p>
           <p style="color:#999;">If you did not make this change, contact us immediately.</p>
           <a href="${process.env.CLIENT_URL}/login"
@@ -416,7 +394,7 @@ const resetPassword = async (req, res, next) => {
             Sign In
           </a>
           <hr style="border-color:#222;margin:24px 0;" />
-          <p style="color:#666;font-size:12px;">Emergency line: <strong style="color:#fff;">1514</strong> | 0700 395 395</p>
+          <p style="color:#666;font-size:12px;">Emergency line: <strong style="color:#fff;">1514</strong> | 0757 751 980</p>
         </div>
       `,
     }).catch((err) => console.error('Password change email error:', err.message));
@@ -433,18 +411,15 @@ const resetPassword = async (req, res, next) => {
   }
 };
 
-/* ================= GET ME ================= */
 const getMe = async (req, res) => {
   res.json({ success: true, user: req.user });
 };
 
-/* ================= LOGOUT ================= */
 const logout = async (req, res) => {
   res.clearCookie('ems_token');
   res.json({ success: true, message: 'Logged out successfully' });
 };
 
-/* ================= REFRESH TOKEN ================= */
 const refreshToken = async (req, res, next) => {
   try {
     const { refreshToken: token } = req.body;
@@ -482,7 +457,6 @@ const refreshToken = async (req, res, next) => {
   }
 };
 
-/* ================= REGISTER STAFF (Admin only) ================= */
 const registerStaff = async (req, res, next) => {
   try {
     const { firstName, lastName, email, phone, password, role } = req.body;
@@ -499,7 +473,6 @@ const registerStaff = async (req, res, next) => {
       return res.status(409).json({ success: false, message: 'Email or phone already registered' });
     }
 
-    // Staff accounts are pre-verified (created by admin)
     const user = await User.create({
       firstName,
       lastName,
@@ -548,7 +521,6 @@ const registerStaff = async (req, res, next) => {
   }
 };
 
-/* ================= EXPORTS ================= */
 module.exports = {
   register,
   login,

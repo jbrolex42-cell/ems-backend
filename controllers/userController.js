@@ -64,7 +64,6 @@ const subscribeMembership = async (req, res, next) => {
     const plan = plans[type];
     if (!plan) return res.status(400).json({ success: false, message: 'Invalid membership type' });
 
-    // Deactivate any existing membership
     await Membership.updateMany({ user: req.user._id, status: 'active' }, { status: 'expired' });
 
     const expiryDate = new Date();

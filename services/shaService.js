@@ -1,11 +1,5 @@
 const axios = require('axios');
 
-/**
- * Social Health Authority (SHA) API Integration
- * Handles ECCIF pre-authorization and claims processing
- * API Version: 1.67.0
- */
-
 const SHA_BASE_URL = process.env.SHA_API_URL || 'https://api.sha.go.ke/v1';
 const SHA_API_KEY = process.env.SHA_API_KEY;
 
@@ -19,14 +13,11 @@ const shaClient = axios.create({
   timeout: 10000
 });
 
-/**
- * Verify beneficiary eligibility using National ID or SHA number
- */
 const verifyBeneficiary = async (identifier, idType = 'national_id') => {
   try {
     const response = await shaClient.post('/beneficiary/verify', {
       identifier,
-      id_type: idType, // 'national_id' | 'sha_number' | 'phone'
+      id_type: idType,
       fund: 'ECCIF'
     });
 
@@ -41,7 +32,7 @@ const verifyBeneficiary = async (identifier, idType = 'national_id') => {
     };
   } catch (error) {
     console.error('SHA Verify Error:', error.response?.data || error.message);
-    // Graceful fallback — don't block emergency for SHA failure
+    
     return {
       success: false,
       eligible: false,
@@ -50,10 +41,6 @@ const verifyBeneficiary = async (identifier, idType = 'national_id') => {
   }
 };
 
-/**
- * Submit pre-authorization for emergency services
- * Called at dispatch — before service rendered
- */
 const preAuthorize = async ({ patientId, patientName, emergencyType, facilityCode, providerCode }) => {
   try {
     const response = await shaClient.post('/preauth/emergency', {
@@ -84,10 +71,6 @@ const preAuthorize = async ({ patientId, patientName, emergencyType, facilityCod
   }
 };
 
-/**
- * Submit claim after service delivery
- * Called when emergency is marked completed
- */
 const submitClaim = async ({
   emergencyId,
   patientShaNumber,
@@ -130,15 +113,12 @@ const submitClaim = async ({
   }
 };
 
-/**
- * Check existing claim status
- */
 const checkClaimStatus = async (claimId) => {
   try {
     const response = await shaClient.get(`/claims/${claimId}/status`);
     return {
       success: true,
-      status: response.data.status, // pending | processing | approved | rejected | paid
+      status: response.data.status,
       paymentDate: response.data.payment_date,
       paidAmount: response.data.paid_amount,
       rejectionReason: response.data.rejection_reason
@@ -148,9 +128,6 @@ const checkClaimStatus = async (claimId) => {
   }
 };
 
-/**
- * Map emergency type to SHA service codes (ECCIF billable items)
- */
 const getServiceCodes = (emergencyType) => {
   const serviceMap = {
     cardiac: ['ECC-001', 'ALS-002', 'DEFIB-001'],
@@ -165,9 +142,6 @@ const getServiceCodes = (emergencyType) => {
   return serviceMap[emergencyType] || serviceMap.general;
 };
 
-/**
- * Mock response for development/demo when SHA API is unavailable
- */
 const mockVerifyBeneficiary = (identifier) => ({
   success: true,
   eligible: true,

@@ -6,9 +6,6 @@ const sendSMS = async (to, message) => {
     const username = process.env.AT_USERNAME;
     const apiKey = process.env.AT_API_KEY;
     const senderId = process.env.AT_SENDER_ID;
-
-    // Sandbox credentials only work against the sandbox endpoint.
-    // Live credentials only work against the production endpoint.
     const AT_BASE_URL =
       username === "sandbox"
         ? "https://api.sandbox.africastalking.com/version1/messaging"
@@ -26,8 +23,6 @@ const sendSMS = async (to, message) => {
         username,
         to,
         message,
-        // Sandbox does not support custom alphanumeric sender IDs —
-        // only include 'from' when using the live/production app.
         ...(username !== "sandbox" && senderId ? { from: senderId } : {}),
       }),
       {

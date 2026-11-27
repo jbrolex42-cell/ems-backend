@@ -15,8 +15,6 @@ const {
 } = require('../services/notificationService');
 const { verifyBeneficiary } = require('../services/shaService');
 
-// @desc    Create emergency request
-// @route   POST /api/emergency
 const createEmergency = async (req, res, next) => {
   try {
     const { type, description, coordinates, address, what3words, county, severity } = req.body;
@@ -25,11 +23,9 @@ const createEmergency = async (req, res, next) => {
       return res.status(400).json({ success: false, message: 'Valid coordinates [lng, lat] required' });
     }
 
-    // AI Triage
     const triage = analyzeEmergency(description, type);
     const equipmentNeeds = getEquipmentNeeds(triage.type, triage.score);
 
-    // SHA Verification (non-blocking)
     let shaData = null;
     if (req.user.shaNumber || req.user.idNumber) {
       shaData = await verifyBeneficiary(
@@ -50,7 +46,6 @@ const createEmergency = async (req, res, next) => {
       timeline: [{ status: 'pending', note: `Emergency received. AI triage score: ${triage.score}/10` }]
     });
 
-    // Dispatch best unit
     const dispatchResult = await dispatchBestUnit(coordinates, triage.type, triage.severity);
     let etaMinutes = 30;
 
@@ -83,7 +78,7 @@ const createEmergency = async (req, res, next) => {
         if (emtUser) await notifyEMTDispatch(emtUser, emergency, req.user);
       }
     } else {
-      // No ambulance found — try to assign to any available EMT directly
+      
       const availableEMT = await User.findOne({ role: 'emt', status: 'available' });
       if (availableEMT) {
         emergency.emt = availableEMT._id;
@@ -166,8 +161,6 @@ const createEmergency = async (req, res, next) => {
   }
 };
 
-// @desc    Get single emergency
-// @route   GET /api/emergency/:id
 const getEmergency = async (req, res, next) => {
   try {
     const emergency = await Emergency.findById(req.params.id)
@@ -188,8 +181,6 @@ const getEmergency = async (req, res, next) => {
   }
 };
 
-// @desc    Update emergency status
-// @route   PUT /api/emergency/:id/status
 const updateStatus = async (req, res, next) => {
   try {
     const { status, note, coordinates, vitals, interventions } = req.body;
@@ -247,8 +238,6 @@ const updateStatus = async (req, res, next) => {
   }
 };
 
-// @desc    Get my emergencies
-// @route   GET /api/emergency/my
 const getMyEmergencies = async (req, res, next) => {
   try {
     const page = parseInt(req.query.page) || 1;
@@ -272,8 +261,6 @@ const getMyEmergencies = async (req, res, next) => {
   }
 };
 
-// @desc    Rate completed emergency
-// @route   POST /api/emergency/:id/rate
 const rateEmergency = async (req, res, next) => {
   try {
     const { rating, feedback } = req.body;
@@ -292,8 +279,6 @@ const rateEmergency = async (req, res, next) => {
   }
 };
 
-// @desc    AI triage pre-dispatch
-// @route   POST /api/emergency/triage
 const getAITriage = async (req, res, next) => {
   try {
     const { description, type } = req.body;
@@ -304,8 +289,6 @@ const getAITriage = async (req, res, next) => {
   }
 };
 
-// @desc    SHA verify
-// @route   POST /api/emergency/sha-verify
 const shaVerify = async (req, res, next) => {
   try {
     const { identifier, idType } = req.body;
@@ -316,8 +299,6 @@ const shaVerify = async (req, res, next) => {
   }
 };
 
-// @desc    Cancel emergency
-// @route   PUT /api/emergency/:id/cancel
 const cancelEmergency = async (req, res, next) => {
   try {
     const { reason } = req.body;

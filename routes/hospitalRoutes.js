@@ -4,7 +4,6 @@ const Hospital = require('../models/Hospital');
 const { protect, authorize } = require('../middleware/authMiddleware');
 const { findNearestHospitals } = require('../utils/gpsHelper');
 
-// Public: get hospitals
 router.get('/', async (req, res, next) => {
   try {
     const { county, shaEmpanelled, capability, page = 1, limit = 20 } = req.query;
@@ -22,7 +21,6 @@ router.get('/', async (req, res, next) => {
   } catch (error) { next(error); }
 });
 
-// Public: nearest hospitals
 router.get('/nearest', async (req, res, next) => {
   try {
     const { lng, lat, radius = 100000 } = req.query;
@@ -32,7 +30,6 @@ router.get('/nearest', async (req, res, next) => {
   } catch (error) { next(error); }
 });
 
-// Public: single hospital
 router.get('/:id', async (req, res, next) => {
   try {
     const hospital = await Hospital.findById(req.params.id);

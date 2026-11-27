@@ -1,6 +1,4 @@
 const jwt = require("jsonwebtoken");
-
-// Protect route (must be logged in)
 const protect = (req, res, next) => {
   try {
     const token = req.header("Authorization");
@@ -21,7 +19,6 @@ const protect = (req, res, next) => {
   }
 };
 
-// Admin only access
 const adminOnly = (req, res, next) => {
   if (req.user && ["admin", "superadmin"].includes(req.user.role)) {
     next();

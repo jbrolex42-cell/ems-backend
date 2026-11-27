@@ -1,6 +1,4 @@
-// models/Update.js
 const mongoose = require('mongoose');
-
 const updateSchema = new mongoose.Schema(
   {
     title: {
@@ -24,12 +22,12 @@ const updateSchema = new mongoose.Schema(
       type: String,
       default: null,
     },
-    // Cloudinary public_id — needed to delete the asset later
+    
     mediaPublicId: {
       type: String,
       default: null,
     },
-    // 'image' or 'video' — Cloudinary requires this for destroy()
+    
     mediaResourceType: {
       type: String,
       enum: ['image', 'video'],

@@ -1,8 +1,6 @@
 const Ambulance = require('../models/Ambulance');
 const Emergency = require('../models/Emergency');
 const User = require('../models/User');
-
-// Haversine distance in km
 const haversineKm = (lat1, lng1, lat2, lng2) => {
   const R = 6371;
   const dLat = (lat2 - lat1) * Math.PI / 180;
@@ -13,33 +11,26 @@ const haversineKm = (lat1, lng1, lat2, lng2) => {
 };
 
 const estimateETA = (distKm, type) => {
-  const speed = type === 'motorcycle' ? 60 : 40; // km/h in traffic
-  return Math.round((distKm / speed) * 60) + 5;  // +5 min prep time
+  const speed = type === 'motorcycle' ? 60 : 40;
+  return Math.round((distKm / speed) * 60) + 5;
 };
 
-/**
- * Core dispatch logic — finds best ambulance for an emergency
- */
 const dispatchBestUnit = async (coordinates, emergencyType, severity) => {
   let preferredTypes = ['ALS', 'BLS', 'motorcycle'];
   if (severity === 'critical') preferredTypes = ['ALS', 'BLS'];
   if (emergencyType === 'obstetric') preferredTypes = ['motorcycle', 'BLS', 'ALS'];
 
   const [lng, lat] = coordinates;
-
-  // Find all active ambulances that are available OR have an EMT assigned
-  // Include 'offline' so EMTs without ambulances set up still get assigned
   const candidates = await Ambulance.find({
     isActive: true,
     status: { $in: ['available', 'offline'] },
     emt: { $exists: true, $ne: null }
   }).populate('emt', '_id firstName lastName phone status');
 
-  // If no ambulances at all, fall back to any available EMT user directly
   if (!candidates.length) {
     const emtUser = await User.findOne({ role: 'emt', status: { $in: ['available', 'on_call'] } });
     if (!emtUser) return null;
-    // Return a synthetic ambulance-like object so emergencyController works unchanged
+
     return {
       ambulance: { _id: null, emt: emtUser._id, type: 'BLS', registrationNumber: 'MANUAL' },
       eta: 20,
@@ -47,7 +38,6 @@ const dispatchBestUnit = async (coordinates, emergencyType, severity) => {
     };
   }
 
-  // Score by type preference + distance
   const scored = candidates.map(amb => {
     const typeScore = preferredTypes.indexOf(amb.type) !== -1
       ? (preferredTypes.length - preferredTypes.indexOf(amb.type)) * 20
@@ -67,9 +57,6 @@ const dispatchBestUnit = async (coordinates, emergencyType, severity) => {
   return { ambulance: best.ambulance, eta, distance: best.dist };
 };
 
-/**
- * Reassign dispatch if original unit becomes unavailable
- */
 const reassignDispatch = async (emergencyId) => {
   const emergency = await Emergency.findById(emergencyId).populate('ambulance');
   if (!emergency) return null;

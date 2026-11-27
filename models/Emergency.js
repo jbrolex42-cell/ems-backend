@@ -55,8 +55,8 @@ const emergencySchema = new mongoose.Schema({
   aiTriageScore:   Number,
   aiTriageSummary: String,
 
-  responseTime: Number, // minutes from dispatch to scene
-  totalTime:    Number, // total incident time in minutes
+  responseTime: Number,
+  totalTime:    Number,
 
   timeline: [{
     status:    String,
@@ -80,7 +80,7 @@ const emergencySchema = new mongoose.Schema({
 
   interventions: [String],
   medications:   [String],
-  oxygenUsed:    { type: Number, default: 0 }, // liters
+  oxygenUsed:    { type: Number, default: 0 },
 
   shaVerified:     { type: Boolean, default: false },
   shaClaimId:      String,

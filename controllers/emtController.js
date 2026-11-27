@@ -1,8 +1,6 @@
 const Emergency = require('../models/Emergency');
 const User = require('../models/User');
 const Ambulance = require('../models/Ambulance');
-
-// @route GET /api/emt/cases
 const getMyCases = async (req, res, next) => {
   try {
     const { limit = 6, status, page = 1 } = req.query;
@@ -27,7 +25,6 @@ const getMyCases = async (req, res, next) => {
   } catch (error) { next(error); }
 };
 
-// @route GET /api/emt/cases/:id
 const getMyCase = async (req, res, next) => {
   try {
     const emergency = await Emergency.findOne({ _id: req.params.id, emt: req.user._id })
@@ -40,7 +37,6 @@ const getMyCase = async (req, res, next) => {
   } catch (error) { next(error); }
 };
 
-// @route GET /api/emt/stats
 const getMyStats = async (req, res, next) => {
   try {
     const today = new Date(); today.setHours(0, 0, 0, 0);
@@ -66,7 +62,6 @@ const getMyStats = async (req, res, next) => {
   } catch (error) { next(error); }
 };
 
-// @route PATCH /api/emt/status
 const updateMyStatus = async (req, res, next) => {
   try {
     const { status } = req.body;
@@ -75,7 +70,7 @@ const updateMyStatus = async (req, res, next) => {
       return res.status(400).json({ success: false, message: 'Invalid status' });
     }
     const user = await User.findByIdAndUpdate(req.user._id, { status }, { new: true });
-    // Also sync their linked ambulance
+    
     await Ambulance.findOneAndUpdate(
       { emt: req.user._id, isActive: true },
       { status: status === 'available' ? 'available' : 'offline' }
@@ -84,7 +79,6 @@ const updateMyStatus = async (req, res, next) => {
   } catch (error) { next(error); }
 };
 
-// @route PATCH /api/emt/cases/:id/status
 const updateCaseStatus = async (req, res, next) => {
   try {
     const { status, note, coordinates, vitals } = req.body;

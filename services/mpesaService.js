@@ -7,9 +7,6 @@ const BASE_URL = isProduction
   ? "https://api.safaricom.co.ke"
   : "https://sandbox.safaricom.co.ke";
 
-/**
- * Get OAuth access token from Safaricom Daraja.
- */
 export async function getAccessToken() {
   const consumerKey = process.env.MPESA_CONSUMER_KEY;
   const consumerSecret = process.env.MPESA_CONSUMER_SECRET;
@@ -36,9 +33,6 @@ export async function getAccessToken() {
   return response.data.access_token;
 }
 
-/**
- * Generate the password required by STK Push.
- */
 function generatePassword(timestamp) {
   const shortcode = process.env.MPESA_SHORTCODE;
   const passkey = process.env.MPESA_PASSKEY;
@@ -54,9 +48,6 @@ function generatePassword(timestamp) {
   ).toString("base64");
 }
 
-/**
- * Generate timestamp in YYYYMMDDHHmmss format.
- */
 function generateTimestamp() {
   const now = new Date();
 
@@ -73,9 +64,6 @@ function generateTimestamp() {
   );
 }
 
-/**
- * Initiate M-Pesa Express / STK Push.
- */
 export async function initiateSTKPush({
   phone,
   amount,
@@ -135,9 +123,6 @@ export async function initiateSTKPush({
   return response.data;
 }
 
-/**
- * Query an STK Push transaction.
- */
 export async function querySTKPush(checkoutRequestId) {
   const accessToken = await getAccessToken();
 

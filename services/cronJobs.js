@@ -5,16 +5,9 @@ const Ambulance = require('../models/Ambulance');
 const Emergency = require('../models/Emergency');
 const { sendSMS } = require('../utils/smsService');
 const { sendEmail } = require('../utils/sendEmail');
-
-/**
- * Run all scheduled background jobs
- */
 const startCronJobs = () => {
-  console.log('⏰ Starting cron jobs...');
+  console.log('Starting cron jobs...');
 
-  // ============================================================
-  // Check and expire memberships — runs every day at midnight
-  // ============================================================
   cron.schedule('0 0 * * *', async () => {
     try {
       const now = new Date();
@@ -24,9 +17,8 @@ const startCronJobs = () => {
       );
 
       if (expired.modifiedCount > 0) {
-        console.log(`⏰ Expired ${expired.modifiedCount} memberships`);
+        console.log(`Expired ${expired.modifiedCount} memberships`);
 
-        // Also update User.membership.status
         const expiredMemberships = await Membership.find({ status: 'expired', updatedAt: { $gte: new Date(Date.now() - 60000) } });
         for (const m of expiredMemberships) {
           await User.findByIdAndUpdate(m.user, { 'membership.status': 'expired' });
@@ -37,9 +29,6 @@ const startCronJobs = () => {
     }
   });
 
-  // ============================================================
-  // Send membership renewal reminders — 7 days before expiry (runs daily at 8AM)
-  // ============================================================
   cron.schedule('0 8 * * *', async () => {
     try {
       const sevenDaysFromNow = new Date();
@@ -63,16 +52,12 @@ const startCronJobs = () => {
         }
       }
 
-      if (expiring.length > 0) console.log(`⏰ Sent ${expiring.length} renewal reminders`);
+      if (expiring.length > 0) console.log(`Sent ${expiring.length} renewal reminders`);
     } catch (e) {
       console.error('Renewal reminder cron error:', e.message);
     }
   });
 
-  // ============================================================
-  // Alert admin on stale emergencies — every 15 minutes
-  // Stale = dispatched > 30 mins with no status update
-  // ============================================================
   cron.schedule('*/15 * * * *', async () => {
     try {
       const threshold = new Date(Date.now() - 30 * 60 * 1000);
@@ -83,16 +68,12 @@ const startCronJobs = () => {
 
       for (const em of stale) {
         console.warn(`⚠️  Stale emergency: ${em.emergencyId} | ${em.type} | ${em.patientLocation?.county}`);
-        // In production: push to admin dashboard via socket + send alert SMS
       }
     } catch (e) {
       console.error('Stale emergency cron error:', e.message);
     }
   });
 
-  // ============================================================
-  // Mark ambulances offline if no ping in 6 hours — runs every hour
-  // ============================================================
   cron.schedule('0 * * * *', async () => {
     try {
       const sixHoursAgo = new Date(Date.now() - 6 * 60 * 60 * 1000);
@@ -101,16 +82,13 @@ const startCronJobs = () => {
         { status: 'offline' }
       );
       if (result.modifiedCount > 0) {
-        console.log(`⏰ Marked ${result.modifiedCount} ambulances offline (no ping)`);
+        console.log(`Marked ${result.modifiedCount} ambulances offline (no ping)`);
       }
     } catch (e) {
       console.error('Ambulance offline cron error:', e.message);
     }
   });
 
-  // ============================================================
-  // SHA claim status check — every day at 10AM
-  // ============================================================
   cron.schedule('0 10 * * *', async () => {
     try {
       const { checkClaimStatus } = require('../services/shaService');
@@ -127,7 +105,6 @@ const startCronJobs = () => {
             console.log(`SHA claim ${em.shaClaimId} updated to ${result.status}`);
           }
         } catch (e) {
-          // Non-fatal — continue with next
         }
       }
     } catch (e) {
@@ -135,7 +112,7 @@ const startCronJobs = () => {
     }
   });
 
-  console.log('✅ All cron jobs scheduled');
+  console.log('All cron jobs scheduled');
 };
 
 module.exports = { startCronJobs };

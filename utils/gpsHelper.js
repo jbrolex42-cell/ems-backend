@@ -1,7 +1,3 @@
-/**
- * Calculate distance between two coordinates (Haversine formula)
- * Returns distance in kilometers
- */
 const calculateDistance = (lat1, lon1, lat2, lon2) => {
   const R = 6371;
   const dLat = toRad(lat2 - lat1);
@@ -15,25 +11,18 @@ const calculateDistance = (lat1, lon1, lat2, lon2) => {
 };
 
 const toRad = (value) => (value * Math.PI) / 180;
-
-/**
- * Estimate ETA in minutes based on distance and vehicle type
- */
 const estimateETA = (distanceKm, vehicleType = 'ambulance') => {
   const speeds = {
-    ambulance: 60,   // km/h average in Kenya
+    ambulance: 60,
     motorcycle: 45,
     air: 200,
-    urban: 40,       // congested urban
-    rural: 35        // rural roads
+    urban: 40,
+    rural: 35 
   };
   const speed = speeds[vehicleType] || 60;
   return Math.ceil((distanceKm / speed) * 60);
 };
 
-/**
- * Find nearest ambulances using MongoDB geospatial query
- */
 const findNearestAmbulances = async (Ambulance, coordinates, maxDistance = 50000, limit = 5) => {
   return await Ambulance.find({
     status: 'available',
@@ -42,9 +31,9 @@ const findNearestAmbulances = async (Ambulance, coordinates, maxDistance = 50000
       $near: {
         $geometry: {
           type: 'Point',
-          coordinates: coordinates // [lng, lat]
+          coordinates: coordinates 
         },
-        $maxDistance: maxDistance // meters
+        $maxDistance: maxDistance 
       }
     }
   })
@@ -52,9 +41,6 @@ const findNearestAmbulances = async (Ambulance, coordinates, maxDistance = 50000
   .limit(limit);
 };
 
-/**
- * Find nearest hospitals
- */
 const findNearestHospitals = async (Hospital, coordinates, maxDistance = 100000, limit = 5) => {
   return await Hospital.find({
     isActive: true,

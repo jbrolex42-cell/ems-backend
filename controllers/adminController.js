@@ -266,10 +266,6 @@ const getDashboardStats = async (req, res, next) => {
   }
 };
 
-/* =========================================================
-   USERS
-========================================================= */
-
 const getAllUsers = async (req, res, next) => {
   try {
     const {
@@ -464,10 +460,6 @@ const deleteUser = async (req, res, next) => {
     next(error);
   }
 };
-
-/* =========================================================
-   EMERGENCIES
-========================================================= */
 
 const getAllEmergencies = async (req, res, next) => {
   try {
@@ -679,10 +671,6 @@ const reassignAmbulance = async (req, res, next) => {
     next(error);
   }
 };
-
-/* =========================================================
-   AMBULANCE FLEET
-========================================================= */
 
 const getAmbulanceFleet = async (req, res, next) => {
   try {
@@ -967,10 +955,6 @@ const updateAmbulanceLocation = async (
   }
 };
 
-/* =========================================================
-   HOSPITALS
-========================================================= */
-
 const getHospitals = async (req, res, next) => {
   try {
     const {
@@ -1084,10 +1068,6 @@ const updateHospital = async (
   }
 };
 
-/* =========================================================
-   MEMBERSHIPS
-========================================================= */
-
 const getMemberships = async (
   req,
   res,
@@ -1190,10 +1170,6 @@ const getMemberships = async (
   }
 };
 
-/* =========================================================
-   SYSTEM HEALTH
-========================================================= */
-
 const getSystemHealth = async (
   req,
   res,
@@ -1275,10 +1251,6 @@ const getSystemHealth = async (
   }
 };
 
-/* =========================================================
-   BROADCAST
-========================================================= */
-
 const broadcastMessage = async (
   req,
   res,
@@ -1328,10 +1300,6 @@ const broadcastMessage = async (
     next(error);
   }
 };
-
-/* =========================================================
-   EXPORT EMERGENCIES
-========================================================= */
 
 const exportEmergencies = async (
   req,
@@ -1444,10 +1412,6 @@ const exportEmergencies = async (
   }
 };
 
-/* =========================================================
-   CREATE ADMIN
-========================================================= */
-
 const createAdmin = async (
   req,
   res,
@@ -1534,10 +1498,6 @@ const createAdmin = async (
     next(error);
   }
 };
-
-/* =========================================================
-   DONATION STATS
-========================================================= */
 
 const getDonationStats = async (
   req,
@@ -1635,10 +1595,6 @@ const getDonationStats = async (
     next(error);
   }
 };
-
-/* =========================================================
-   ALL DONATIONS
-========================================================= */
 
 const getAllDonations = async (
   req,
@@ -1849,10 +1805,6 @@ const getAllDonations = async (
   }
 };
 
-/* =========================================================
-   SINGLE DONATION
-========================================================= */
-
 const getAdminDonation = async (
   req,
   res,
@@ -1882,45 +1834,26 @@ const getAdminDonation = async (
   }
 };
 
-/* =========================================================
-   EXPORTS
-========================================================= */
-
 module.exports = {
-  // Dashboard
   getDashboardStats,
-
-  // Users
   getAllUsers,
   getSingleUser,
   updateUser,
   deleteUser,
   createAdmin,
-
-  // Emergencies
   getAllEmergencies,
   getAdminEmergency,
   reassignAmbulance,
   exportEmergencies,
-
-  // Ambulances
   getAmbulanceFleet,
   createAmbulance,
   updateAmbulanceLocation,
-
-  // Hospitals
   getHospitals,
   createHospital,
   updateHospital,
-
-  // Memberships
   getMemberships,
-
-  // System
   getSystemHealth,
   broadcastMessage,
-
-  // Donations
   getDonationStats,
   getAllDonations,
   getAdminDonation,
