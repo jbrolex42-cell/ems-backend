@@ -18,11 +18,6 @@ const {
 
 const { verifyBeneficiary } = require('../services/shaService');
 
-
-// ====================================================
-// HELPERS
-// ====================================================
-
 const isValidCoordinates = (coordinates) => {
   if (!Array.isArray(coordinates) || coordinates.length !== 2) {
     return false;
@@ -71,11 +66,6 @@ const safeNotify = async (label, callback) => {
   }
 };
 
-
-// ====================================================
-// CREATE EMERGENCY
-// ====================================================
-
 const createEmergency = async (req, res, next) => {
   try {
     const {
@@ -88,7 +78,6 @@ const createEmergency = async (req, res, next) => {
       severity
     } = req.body;
 
-    // Validate emergency type.
     if (!type || typeof type !== 'string') {
       return res.status(400).json({
         success: false,
@@ -96,7 +85,6 @@ const createEmergency = async (req, res, next) => {
       });
     }
 
-    // Validate description.
     if (!description || typeof description !== 'string' || !description.trim()) {
       return res.status(400).json({
         success: false,
@@ -104,10 +92,8 @@ const createEmergency = async (req, res, next) => {
       });
     }
 
-    // Validate optional GPS coordinates.
     const hasGPS = isValidCoordinates(coordinates);
 
-    // Check manual location information.
     const cleanAddress = typeof address === 'string' ? address.trim() : '';
     const cleanWhat3Words = typeof what3words === 'string' ? what3words.trim() : '';
     const cleanCounty = typeof county === 'string' ? county.trim() : '';
@@ -121,7 +107,6 @@ const createEmergency = async (req, res, next) => {
       });
     }
 
-    // Validate severity if provided.
     const validSeverities = ['critical', 'high', 'medium', 'low'];
 
     if (severity && !validSeverities.includes(severity)) {
@@ -131,11 +116,9 @@ const createEmergency = async (req, res, next) => {
       });
     }
 
-    // AI triage.
     const triage = analyzeEmergency(description.trim(), type);
     const equipmentNeeds = getEquipmentNeeds(triage.type, triage.score);
 
-    // SHA verification.
     let shaData = null;
 
     const shaIdentifier = req.user.shaNumber || req.user.idNumber;
@@ -151,8 +134,6 @@ const createEmergency = async (req, res, next) => {
       }
     }
 
-    // Build patient location.
-    // Do not create an incomplete GeoJSON Point for manual locations.
     const patientLocation = {
       ...(hasGPS
         ? {
@@ -165,7 +146,6 @@ const createEmergency = async (req, res, next) => {
       ...(cleanCounty ? { county: cleanCounty } : {})
     };
 
-    // Create emergency record first.
     const emergency = await Emergency.create({
       patient: req.user._id,
       type: triage.type,
@@ -190,11 +170,6 @@ const createEmergency = async (req, res, next) => {
     let assignedEMT = null;
     let etaMinutes = null;
 
-    // =================================================
-    // AMBULANCE DISPATCH
-    // Only possible when valid GPS coordinates exist.
-    // =================================================
-
     if (hasGPS) {
       try {
         dispatchResult = await dispatchBestUnit(
@@ -216,7 +191,6 @@ const createEmergency = async (req, res, next) => {
 
       etaMinutes = Number.isFinite(parsedETA) ? parsedETA : null;
 
-      // Mark ambulance as dispatched.
       if (ambulance._id) {
         await Ambulance.findByIdAndUpdate(
           ambulance._id,
@@ -233,7 +207,6 @@ const createEmergency = async (req, res, next) => {
         note: `${ambulance.type || 'Ambulance'} unit ${ambulance.registrationNumber || ''} dispatched${etaMinutes !== null ? `. ETA: ${etaMinutes} minutes` : ''}`
       });
 
-      // Find the nearest suitable hospital.
       try {
         const nearbyHospitals = await findNearestHospitals(
           Hospital,
@@ -264,15 +237,9 @@ const createEmergency = async (req, res, next) => {
       await emergency.save();
 
     } else {
-      // =================================================
-      // FALLBACK EMT ASSIGNMENT
-      // Used when GPS is unavailable or no ambulance exists.
-      // =================================================
-
+ 
       try {
-        // Do not change User.status to an unsupported enum value.
-        // Atomic conditional update prevents two requests from
-        // selecting the same currently available EMT.
+
         assignedEMT = await User.findOneAndUpdate(
           {
             role: 'emt',
@@ -308,10 +275,6 @@ const createEmergency = async (req, res, next) => {
       await emergency.save();
     }
 
-    // =================================================
-    // EMT NOTIFICATION
-    // =================================================
-
     if (assignedEMT) {
       await safeNotify('EMT dispatch', () =>
         notifyEMTDispatch(assignedEMT, emergency, req.user)
@@ -330,28 +293,16 @@ const createEmergency = async (req, res, next) => {
       }
     }
 
-    // =================================================
-    // CRITICAL EMERGENCY NOTIFICATION
-    // =================================================
-
     if ((severity || triage.severity) === 'critical') {
       await safeNotify('Critical admin', () =>
         notifyAdminCritical(emergency, req.user)
       );
     }
 
-    // =================================================
-    // UPDATE PATIENT EMERGENCY COUNT
-    // =================================================
-
     await User.findByIdAndUpdate(
       req.user._id,
       { $inc: { totalEmergencies: 1 } }
     );
-
-    // =================================================
-    // PATIENT NOTIFICATIONS
-    // =================================================
 
     await safeNotify('Emergency confirmation', () =>
       notifyEmergencyConfirmed(req.user, emergency, etaMinutes)
@@ -367,10 +318,6 @@ const createEmergency = async (req, res, next) => {
       );
     }
 
-    // =================================================
-    // ADMIN SOCKET NOTIFICATION
-    // =================================================
-
     if (io) {
       io.to('admin_room').emit('new_emergency', {
         emergencyId: emergency.emergencyId,
@@ -384,10 +331,6 @@ const createEmergency = async (req, res, next) => {
         status: emergency.status
       });
     }
-
-    // =================================================
-    // RESPONSE
-    // =================================================
 
     return res.status(201).json({
       success: true,
@@ -436,11 +379,6 @@ const createEmergency = async (req, res, next) => {
   }
 };
 
-
-// ====================================================
-// GET SINGLE EMERGENCY
-// ====================================================
-
 const getEmergency = async (req, res, next) => {
   try {
     const emergency = await Emergency.findById(req.params.id)
@@ -478,11 +416,6 @@ const getEmergency = async (req, res, next) => {
     next(error);
   }
 };
-
-
-// ====================================================
-// UPDATE EMERGENCY STATUS
-// ====================================================
 
 const updateStatus = async (req, res, next) => {
   try {
@@ -540,7 +473,6 @@ const updateStatus = async (req, res, next) => {
       timestamp: new Date()
     });
 
-    // Record patient/responder vitals on arrival.
     if (vitals && status === 'on_scene') {
       emergency.vitals.push({
         ...vitals,
@@ -548,7 +480,6 @@ const updateStatus = async (req, res, next) => {
       });
     }
 
-    // Preserve existing interventions and add new ones.
     if (Array.isArray(interventions) && interventions.length > 0) {
       emergency.interventions = [
         ...new Set([
@@ -558,7 +489,6 @@ const updateStatus = async (req, res, next) => {
       ];
     }
 
-    // Release resources when the emergency is completed.
     if (status === 'completed') {
       const dispatchedEntry = emergency.timeline.find(
         entry => entry.status === 'dispatched'
@@ -637,11 +567,6 @@ const updateStatus = async (req, res, next) => {
   }
 };
 
-
-// ====================================================
-// GET PATIENT EMERGENCIES
-// ====================================================
-
 const getMyEmergencies = async (req, res, next) => {
   try {
     const page = Math.max(parseInt(req.query.page, 10) || 1, 1);
@@ -684,11 +609,6 @@ const getMyEmergencies = async (req, res, next) => {
     next(error);
   }
 };
-
-
-// ====================================================
-// RATE EMERGENCY
-// ====================================================
 
 const rateEmergency = async (req, res, next) => {
   try {
@@ -736,11 +656,6 @@ const rateEmergency = async (req, res, next) => {
   }
 };
 
-
-// ====================================================
-// AI TRIAGE
-// ====================================================
-
 const getAITriage = async (req, res, next) => {
   try {
     const { description, type } = req.body;
@@ -771,11 +686,6 @@ const getAITriage = async (req, res, next) => {
   }
 };
 
-
-// ====================================================
-// SHA VERIFICATION
-// ====================================================
-
 const shaVerify = async (req, res, next) => {
   try {
     const { identifier, idType } = req.body;
@@ -798,11 +708,6 @@ const shaVerify = async (req, res, next) => {
     next(error);
   }
 };
-
-
-// ====================================================
-// CANCEL EMERGENCY
-// ====================================================
 
 const cancelEmergency = async (req, res, next) => {
   try {
@@ -830,7 +735,6 @@ const cancelEmergency = async (req, res, next) => {
 
     await emergency.save();
 
-    // Release assigned ambulance.
     if (emergency.ambulance) {
       await Ambulance.findByIdAndUpdate(
         emergency.ambulance,
@@ -838,7 +742,6 @@ const cancelEmergency = async (req, res, next) => {
       );
     }
 
-    // Release assigned EMT.
     if (emergency.emt) {
       await User.findByIdAndUpdate(
         emergency.emt,
@@ -869,11 +772,6 @@ const cancelEmergency = async (req, res, next) => {
     next(error);
   }
 };
-
-
-// ====================================================
-// EXPORTS
-// ====================================================
 
 module.exports = {
   createEmergency,

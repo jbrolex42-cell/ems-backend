@@ -43,7 +43,7 @@ const startCronJobs = () => {
 
       for (const m of expiring) {
         const daysLeft = Math.ceil((new Date(m.expiryDate) - new Date()) / (1000 * 60 * 60 * 24));
-        const message = `EMS KENYA: Your ${m.type} membership #${m.memberNumber} expires in ${daysLeft} day(s). Renew now to maintain emergency cover: https://ems.co.ke/membership or call 0700 395 395`;
+        const message = `EMS KENYA: Your ${m.type} membership #${m.memberNumber} expires in ${daysLeft} day(s). Renew now to maintain emergency cover: https://ems.co.ke/membership or call 0757 751 980`;
 
         try {
           if (m.user?.phone) await sendSMS(m.user.phone, message);

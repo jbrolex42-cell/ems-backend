@@ -320,7 +320,7 @@ const forgotPassword = async (req, res, next) => {
               <p style="color:#FF3B30;font-size:12px;word-break:break-all;">${resetUrl}</p>
               <hr style="border-color:#222;margin:24px 0;" />
               <p style="color:#666;font-size:12px;">If you did not request this, ignore this email — your password will not change.</p>
-              <p style="color:#666;font-size:12px;">Emergency line: <strong style="color:#fff;">1514</strong> | 0700 395 395</p>
+              <p style="color:#666;font-size:12px;">Emergency line: <strong style="color:#fff;">1514</strong> | 0757 751 980</p>
             </div>
           `,
       });
@@ -506,7 +506,7 @@ const registerStaff = async (req, res, next) => {
             Sign In Now
           </a>
           <hr style="border-color:#222;margin:24px 0;" />
-          <p style="color:#666;font-size:12px;">Emergency line: <strong style="color:#fff;">1514</strong> | 0700 395 395</p>
+          <p style="color:#666;font-size:12px;">Emergency line: <strong style="color:#fff;">1514</strong> | 0757 751 980</p>
         </div>
       `,
     }).catch((err) => console.error('Staff welcome email error:', err.message));

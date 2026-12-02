@@ -1,11 +1,6 @@
-
 const Ambulance = require('../models/Ambulance');
 const Emergency = require('../models/Emergency');
 const User = require('../models/User');
-
-// --------------------------------------------------
-// DISTANCE AND ETA
-// --------------------------------------------------
 
 const haversineKm = (lat1, lng1, lat2, lng2) => {
   const R = 6371;
@@ -42,7 +37,6 @@ const isValidCoordinates = (coordinates) => {
 const estimateETA = (distanceKm) => {
   if (!Number.isFinite(distanceKm)) return 20;
 
-  // Average estimated urban ambulance speed.
   const speed = 40;
 
   return Math.max(1, Math.round((distanceKm / speed) * 60) + 5);
@@ -55,10 +49,6 @@ const getId = (value) => {
     ? value._id.toString()
     : value.toString();
 };
-
-// --------------------------------------------------
-// AMBULANCE PREFERENCES
-// --------------------------------------------------
 
 const getPreferredTypes = (emergencyType, severity) => {
   if (severity === 'critical') {
@@ -111,10 +101,6 @@ const calculateEquipmentScore = (ambulance, emergencyType) => {
 
   return score;
 };
-
-// --------------------------------------------------
-// EMT RESERVATION
-// --------------------------------------------------
 
 const reserveEMT = async (emtId) => {
   if (!emtId) return null;
@@ -179,10 +165,6 @@ const releaseEMT = async (emtId) => {
   );
 };
 
-// --------------------------------------------------
-// AMBULANCE RESERVATION
-// --------------------------------------------------
-
 const reserveAmbulance = async (ambulanceId, emtId) => {
   return Ambulance.findOneAndUpdate(
     {
@@ -224,10 +206,6 @@ const releaseAmbulance = async (ambulanceId) => {
   );
 };
 
-// --------------------------------------------------
-// DISPATCH BEST UNIT
-// --------------------------------------------------
-
 const dispatchBestUnit = async (
   coordinates,
   emergencyType,
@@ -244,7 +222,6 @@ const dispatchBestUnit = async (
     severity
   );
 
-  // Only active and available ambulances are considered.
   const candidates = await Ambulance.find({
     isActive: true,
     status: 'available',
@@ -276,8 +253,6 @@ const dispatchBestUnit = async (
       let distance = null;
       let distanceScore = 0;
 
-      // The schema has a default Nairobi location. Only use
-      // it as a distance if it is a valid configured location.
       if (
         isValidCoordinates(ambulanceCoordinates) &&
         ambulanceCoordinates[0] !== 0 &&
@@ -309,8 +284,6 @@ const dispatchBestUnit = async (
 
   scored.sort((a, b) => b.score - a.score);
 
-  // Try candidates one at a time. Conditional updates
-  // prevent the same EMT or ambulance being reserved twice.
   for (const candidate of scored) {
     const ambulance = candidate.ambulance;
     const emtId = getId(ambulance.emt);
@@ -340,12 +313,6 @@ const dispatchBestUnit = async (
     };
   }
 
-  // ------------------------------------------------
-  // MANUAL EMT FALLBACK
-  // ------------------------------------------------
-
-  // Reserve an EMT without an ambulance if no staffed
-  // available ambulance could be reserved.
   const manualEMT = await reserveManualEMT();
 
   if (!manualEMT) {
@@ -364,10 +331,6 @@ const dispatchBestUnit = async (
   };
 };
 
-// --------------------------------------------------
-// REASSIGN DISPATCH
-// --------------------------------------------------
-
 const reassignDispatch = async (emergencyId) => {
   const emergency = await Emergency.findById(emergencyId)
     .populate('ambulance')
@@ -377,7 +340,6 @@ const reassignDispatch = async (emergencyId) => {
     return null;
   }
 
-  // Cannot calculate nearest ambulance without GPS.
   if (
     !isValidCoordinates(
       emergency.patientLocation?.coordinates
@@ -389,7 +351,6 @@ const reassignDispatch = async (emergencyId) => {
   const oldAmbulanceId = getId(emergency.ambulance);
   const oldEMTId = getId(emergency.emt);
 
-  // Reserve the new assignment before releasing the old one.
   const result = await dispatchBestUnit(
     emergency.patientLocation.coordinates,
     emergency.type,
@@ -430,7 +391,7 @@ const reassignDispatch = async (emergencyId) => {
 
     return result;
   } catch (error) {
-    // Release the new reservation if the emergency update fails.
+
     if (newAmbulanceId) {
       await releaseAmbulance(newAmbulanceId);
     }
@@ -442,10 +403,6 @@ const reassignDispatch = async (emergencyId) => {
     throw error;
   }
 };
-
-// --------------------------------------------------
-// EXPORTS
-// --------------------------------------------------
 
 module.exports = {
   dispatchBestUnit,

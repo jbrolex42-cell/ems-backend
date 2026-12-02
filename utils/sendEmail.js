@@ -42,7 +42,7 @@ const emailTemplates = {
       <h2 style="color:#fff;">Welcome, ${name} 👋</h2>
       <p style="color:#999;">Your account is active. Please verify your email to get started.</p>
       <hr style="border-color:#222;margin:24px 0;" />
-      <p style="color:#666;font-size:12px;">Emergency line: <strong style="color:#fff;">1514</strong> | 0700 395 395</p>
+      <p style="color:#666;font-size:12px;">Emergency line: <strong style="color:#fff;">1514</strong> | 0757 751 980</p>
     </div>
   `,
 
@@ -92,7 +92,7 @@ const emailTemplates = {
       <p style="color:#999;">Hi ${name},</p>
       <p style="color:#999;">Case <strong style="color:#fff;">#${emergencyId}</strong> status: <strong style="color:#FF3B30;">${status}</strong></p>
       <hr style="border-color:#222;margin:24px 0;" />
-      <p style="color:#666;font-size:12px;">Emergency line: <strong style="color:#fff;">1514</strong> | 0700 395 395</p>
+      <p style="color:#666;font-size:12px;">Emergency line: <strong style="color:#fff;">1514</strong> | 0757 751 980</p>
     </div>
   `,
 };

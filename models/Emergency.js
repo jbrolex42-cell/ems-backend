@@ -64,9 +64,6 @@ const emergencySchema = new mongoose.Schema({
     default: 'pending'
   },
 
-  // Patient location:
-  // GPS requests have GeoJSON coordinates.
-  // Manual requests can contain address/What3Words without coordinates.
   patientLocation: {
     type: {
       type: String,
@@ -235,13 +232,6 @@ const emergencySchema = new mongoose.Schema({
   timestamps: true
 });
 
-
-// ----------------------------------------------------
-// INDEXES
-// ----------------------------------------------------
-
-// Only index emergencies that actually have GPS coordinates.
-// Manual-location emergencies are excluded.
 emergencySchema.index(
   { patientLocation: '2dsphere' },
   {
@@ -256,29 +246,19 @@ emergencySchema.index({ type: 1 });
 emergencySchema.index({ severity: 1 });
 emergencySchema.index({ patient: 1, createdAt: -1 });
 
-
-// ----------------------------------------------------
-// VALIDATION
-// ----------------------------------------------------
-
 emergencySchema.pre('validate', function (next) {
   const coordinates = this.patientLocation?.coordinates;
 
   if (coordinates && coordinates.length === 2) {
     this.patientLocation.type = 'Point';
   } else if (this.patientLocation) {
-    // Do not create an incomplete GeoJSON Point.
+
     this.patientLocation.type = undefined;
     this.patientLocation.coordinates = undefined;
   }
 
   next();
 });
-
-
-// ----------------------------------------------------
-// EMERGENCY ID GENERATION
-// ----------------------------------------------------
 
 emergencySchema.pre('save', function (next) {
   if (!this.emergencyId) {

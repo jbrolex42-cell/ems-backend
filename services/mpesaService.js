@@ -1,9 +1,4 @@
-
 const axios = require("axios");
-
-// ============================================
-// M-PESA PRODUCTION CONFIGURATION
-// ============================================
 
 const environment = String(
   process.env.MPESA_ENVIRONMENT || "sandbox"
@@ -17,14 +12,9 @@ const BASE_URL = isProduction
 
 const REQUEST_TIMEOUT = 30000;
 
-// Token cache prevents unnecessary OAuth requests.
 let cachedAccessToken = null;
 let tokenExpiresAt = 0;
 let tokenRequest = null;
-
-// ============================================
-// ENVIRONMENT VALIDATION
-// ============================================
 
 function getMpesaConfig() {
   const config = {
@@ -57,10 +47,6 @@ function getMpesaConfig() {
   return config;
 }
 
-// ============================================
-// ERROR HANDLING
-// ============================================
-
 function handleMpesaError(error, operation) {
   const providerData = error.response?.data;
 
@@ -89,10 +75,6 @@ function handleMpesaError(error, operation) {
 
   return safeError;
 }
-
-// ============================================
-// KENYA TIMEZONE TIMESTAMP
-// ============================================
 
 function generateTimestamp() {
   const parts = new Intl.DateTimeFormat("en-GB", {
@@ -124,10 +106,6 @@ function generateTimestamp() {
   );
 }
 
-// ============================================
-// M-PESA PASSWORD GENERATION
-// ============================================
-
 function generatePassword(timestamp) {
   const { shortcode, passkey } = getMpesaConfig();
 
@@ -136,14 +114,9 @@ function generatePassword(timestamp) {
   ).toString("base64");
 }
 
-// ============================================
-// ACCESS TOKEN GENERATION
-// ============================================
-
 async function getAccessToken() {
   const now = Date.now();
 
-  // Reuse a valid token.
   if (
     cachedAccessToken &&
     now < tokenExpiresAt
@@ -151,7 +124,6 @@ async function getAccessToken() {
     return cachedAccessToken;
   }
 
-  // Prevent simultaneous requests generating multiple tokens.
   if (tokenRequest) {
     return tokenRequest;
   }
@@ -193,7 +165,6 @@ async function getAccessToken() {
 
       cachedAccessToken = accessToken;
 
-      // Refresh 60 seconds before expiration.
       tokenExpiresAt =
         Date.now() +
         Math.max(0, expiresIn - 60) * 1000;
@@ -214,10 +185,6 @@ async function getAccessToken() {
 
   return tokenRequest;
 }
-
-// ============================================
-// STK PUSH INITIATION
-// ============================================
 
 async function initiateSTKPush({
   phone,
@@ -328,10 +295,6 @@ async function initiateSTKPush({
   }
 }
 
-// ============================================
-// STK PUSH QUERY
-// ============================================
-
 async function querySTKPush(checkoutRequestId) {
   try {
     const { shortcode } = getMpesaConfig();
@@ -373,10 +336,6 @@ async function querySTKPush(checkoutRequestId) {
     );
   }
 }
-
-// ============================================
-// EXPORTS - COMMONJS
-// ============================================
 
 module.exports = {
   getAccessToken,
