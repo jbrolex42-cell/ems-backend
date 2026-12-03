@@ -7,11 +7,51 @@ const Hospital = require('../models/Hospital');
 
 const DATA_FILE = path.join(
   __dirname,
-  '../data/kenya-hospital-candidates.json'
+  '../data/kenya-healthcare-facilities.json'
 );
 
+const APPLY_CHANGES = process.argv.includes('--apply');
+
+const VALID_CATEGORIES = [
+  'hospital',
+  'clinic',
+  'dispensary',
+  'health_centre',
+  'medical_centre',
+  'nursing_home',
+  'maternity'
+];
+
+const VALID_STATUSES = [
+  'ACTIVE',
+  'INACTIVE',
+  'CLOSED',
+  'UNKNOWN',
+  'DEC_CASE',
+  'DEREGISTERED',
+  'SUSPENDED'
+];
+
+function clean(value) {
+  if (value === null || value === undefined) return '';
+
+  const result = String(value).trim();
+
+  if (
+    !result ||
+    result.toUpperCase() === 'NULL' ||
+    result === '-'
+  ) {
+    return '';
+  }
+
+  return result;
+}
+
 function mapLevel(value) {
-  const match = String(value || '').match(/LEVEL\s*([2-6])/i);
+  const normalized = clean(value).toUpperCase();
+
+  const match = normalized.match(/^LEVEL\s*([2-6])(?:[A-Z])?$/);
 
   if (!match) return undefined;
 
@@ -19,15 +59,15 @@ function mapLevel(value) {
 }
 
 function mapOwnership(value) {
-  const ownership = String(value || '').toUpperCase();
+  const ownership = clean(value).toUpperCase();
+
+  if (!ownership) return 'unknown';
 
   if (/FAITH|MISSION|CHURCH|FBO/.test(ownership)) {
     return 'faith_based';
   }
 
-  if (/NGO/.test(ownership)) {
-    return 'NGO';
-  }
+  if (/NGO/.test(ownership)) return 'NGO';
 
   if (/PRIVATE|COMPANY|LIMITED|PROPRIET/.test(ownership)) {
     return 'private';
@@ -37,7 +77,23 @@ function mapOwnership(value) {
     return 'public';
   }
 
-  return 'public';
+  return 'unknown';
+}
+
+function mapCategory(value) {
+  const category = clean(value).toLowerCase();
+
+  return VALID_CATEGORIES.includes(category)
+    ? category
+    : null;
+}
+
+function mapStatus(value) {
+  const status = clean(value).toUpperCase();
+
+  return VALID_STATUSES.includes(status)
+    ? status
+    : 'UNKNOWN';
 }
 
 function getRecords(parsed) {
@@ -51,157 +107,247 @@ function getRecords(parsed) {
     return parsed.searchFacilities.data;
   }
 
-  if (Array.isArray(parsed?.candidates)) {
-    return parsed.candidates;
+  if (Array.isArray(parsed?.facilities)) {
+    return parsed.facilities;
   }
 
-  throw new Error('Could not find the hospital candidate array in the JSON file.');
+  throw new Error(
+    'Could not find a valid facility array in the JSON file.'
+  );
+}
+
+function buildRegistryValues(record) {
+  const registrationNumber = clean(record.registrationNumber);
+  const name = clean(record.officialName);
+  const category = mapCategory(record.facilityCategory);
+
+  if (!registrationNumber || !name || !category) {
+    return null;
+  }
+
+  const address = record.address || {};
+
+  const county = clean(address.county) || 'Unknown';
+  const subCounty = clean(address.subCounty);
+  const town = clean(address.town);
+
+  const status = mapStatus(
+    record.regulatoryOperationalStatus?.operationalStatus
+  );
+
+  const level = mapLevel(record.kephLevel);
+
+  const values = {
+    registryRegistrationNumber: registrationNumber,
+    registryOperationalStatus: status,
+    registryOwnership: clean(record.facilityOwnership) || undefined
+  };
+
+  const fidCode = clean(record.fidCode);
+  const frCode = clean(record.frCode);
+  const facilityType = clean(record.facilityType);
+  const kephLevel = clean(record.kephLevel);
+  const ownership = clean(record.facilityOwnership);
+  const licenseStatus = clean(record.facilityLicenseStatus);
+
+  if (fidCode) values.registryFidCode = fidCode;
+  if (frCode) values.registryFrCode = frCode;
+  if (facilityType) values.registryFacilityType = facilityType;
+  if (kephLevel) values.registryKephLevel = kephLevel;
+  if (licenseStatus) values.registryLicenseStatus = licenseStatus;
+
+  return {
+    registrationNumber,
+    name,
+    category,
+    county,
+    subCounty,
+    town,
+    ownershipType: mapOwnership(ownership),
+    level,
+    status,
+    values
+  };
 }
 
 async function main() {
+  console.log('\n========================================');
+  console.log(' KENYA HEALTH FACILITY REGISTRY IMPORT');
+  console.log('========================================');
+
+  console.log(
+    APPLY_CHANGES
+      ? '\nMODE: APPLY CHANGES'
+      : '\nMODE: DRY RUN — NO DATABASE CHANGES'
+  );
+
   if (!fs.existsSync(DATA_FILE)) {
-    throw new Error(`Candidate file not found: ${DATA_FILE}`);
+    throw new Error(`Registry data file not found: ${DATA_FILE}`);
   }
 
-  const mongoUri =
-    process.env.MONGO_URI ||
-    process.env.MONGODB_URI;
+  const mongoUri = process.env.MONGO_URI || process.env.MONGODB_URI;
 
   if (!mongoUri) {
     throw new Error(
-      'MongoDB connection string not found. Expected MONGO_URI or MONGODB_URI in backend .env'
+      'MONGO_URI or MONGODB_URI is missing from backend .env'
     );
   }
 
-  const parsed = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8'));
-  const records = getRecords(parsed);
+  console.log('\nReading registry JSON...');
 
-  console.log(`Loaded ${records.length} registry candidates.`);
+  const rawJson = fs.readFileSync(DATA_FILE, 'utf8')
+    .replace(/^\uFEFF/, '');
 
-  await mongoose.connect(mongoUri);
-  console.log('Connected to MongoDB.');
+  const records = getRecords(JSON.parse(rawJson));
+
+  console.log(`Registry records found: ${records.length}`);
+
+  const seenRegistrationNumbers = new Set();
 
   let inserted = 0;
   let updated = 0;
   let skipped = 0;
   let failed = 0;
+  let duplicates = 0;
 
-  for (let i = 0; i < records.length; i++) {
-    const record = records[i];
+  const failures = [];
 
-    try {
-      const registrationNumber = String(
-        record.registrationNumber || ''
-      ).trim();
+  await mongoose.connect(mongoUri);
 
-      const name = String(record.officialName || '').trim();
+  console.log('Connected to MongoDB.');
 
-      if (!registrationNumber || !name) {
-        skipped++;
-        continue;
-      }
+  try {
+    for (let i = 0; i < records.length; i++) {
+      const record = records[i];
 
-      const address = record.address || {};
-      const county = String(address.county || '').trim() || 'Unknown';
-      const subCounty = String(address.subCounty || '').trim();
-      const town = String(address.town || '').trim();
+      try {
+        const mapped = buildRegistryValues(record);
 
-      const status = String(
-        record.regulatoryOperationalStatus?.operationalStatus || 'UNKNOWN'
-      ).toUpperCase();
+        if (!mapped) {
+          skipped++;
+          continue;
+        }
 
-      const level = mapLevel(record.kephLevel);
-      const ownership = String(record.facilityOwnership || '').trim();
+        const {
+          registrationNumber,
+          name,
+          category,
+          county,
+          subCounty,
+          town,
+          ownershipType,
+          level,
+          status,
+          values
+        } = mapped;
 
-      const values = {
-        name,
-        county,
-        type: mapOwnership(ownership),
+        if (seenRegistrationNumbers.has(registrationNumber)) {
+          duplicates++;
+          skipped++;
+          continue;
+        }
 
-        registryRegistrationNumber: registrationNumber,
-        registryFidCode: record.fidCode || undefined,
-        registryFrCode: record.frCode || undefined,
-        registryFacilityType: record.facilityType || undefined,
-        registryKephLevel: record.kephLevel || undefined,
-        registryOwnership: ownership || undefined,
-        registryOperationalStatus: status,
-        isActive: status === 'ACTIVE'
-      };
+        seenRegistrationNumbers.add(registrationNumber);
 
-      if (subCounty) values.subCounty = subCounty;
-      if (town) values.address = town;
-      if (level) values.level = level;
+        // Registration number is the ONLY matching key.
+        const existing = await Hospital.findOne({
+          registryRegistrationNumber: registrationNumber
+        });
 
-      const licenseEndDate = record.facilityLicenseEndDate;
-      if (licenseEndDate) {
-        const parsedDate = new Date(licenseEndDate);
+        if (existing) {
+          updated++;
 
-        if (!Number.isNaN(parsedDate.getTime())) {
-          values.registryLicenseEndDate = parsedDate;
+          if (APPLY_CHANGES) {
+            // Only registry metadata is updated.
+            // Manually managed fields are deliberately untouched.
+            Object.assign(existing, values);
+            await existing.save();
+          }
+        } else {
+          inserted++;
+
+          if (APPLY_CHANGES) {
+            // New facilities receive registry-derived information.
+            const newHospital = new Hospital({
+              name,
+              facilityCategory: category,
+              type: ownershipType,
+              county,
+              registryRegistrationNumber: registrationNumber,
+              registryFidCode: values.registryFidCode,
+              registryFrCode: values.registryFrCode,
+              registryFacilityType: values.registryFacilityType,
+              registryKephLevel: values.registryKephLevel,
+              registryOwnership: values.registryOwnership,
+              registryOperationalStatus: status,
+              isActive: status === 'ACTIVE',
+
+              ...(subCounty ? { subCounty } : {}),
+              ...(town ? { address: town } : {}),
+              ...(level ? { level } : {}),
+              ...(values.registryLicenseStatus
+                ? { registryLicenseStatus: values.registryLicenseStatus }
+                : {})
+            });
+
+            await newHospital.save();
+          }
+        }
+      } catch (error) {
+        failed++;
+
+        failures.push({
+          record: i + 1,
+          registrationNumber: clean(record.registrationNumber),
+          error: error.message
+        });
+
+        if (failures.length <= 10) {
+          console.error(
+            `Failed record ${i + 1}: ${error.message}`
+          );
         }
       }
 
-      if (record.facilityLicenseStatus) {
-        values.registryLicenseStatus = record.facilityLicenseStatus;
+      if ((i + 1) % 500 === 0 || i + 1 === records.length) {
+        console.log(
+          `Processed ${i + 1}/${records.length} | ` +
+          `New: ${inserted} | Existing: ${updated} | ` +
+          `Skipped: ${skipped} | Failed: ${failed}`
+        );
       }
-
-      // First match by registry registration number.
-      let hospital = await Hospital.findOne({
-        registryRegistrationNumber: registrationNumber
-      });
-
-      // Otherwise reuse an existing manually entered hospital
-      // with the same name and county.
-      if (!hospital) {
-        hospital = await Hospital.findOne({
-          name,
-          county
-        });
-      }
-
-      const isNew = !hospital;
-
-      if (!hospital) {
-        hospital = new Hospital();
-      }
-
-      // Update registry-supplied fields without clearing existing
-      // phone, email, GPS, SHA, capabilities or bed information.
-      Object.assign(hospital, values);
-
-      await hospital.save();
-
-      if (isNew) inserted++;
-      else updated++;
-
-    } catch (error) {
-      failed++;
-      console.error(
-        `Failed record ${i + 1} (${record.registrationNumber || 'unknown'}): ${error.message}`
-      );
     }
-
-    if ((i + 1) % 50 === 0 || i + 1 === records.length) {
-      console.log(
-        `Processed ${i + 1}/${records.length} | New: ${inserted} | Updated: ${updated} | Skipped: ${skipped} | Failed: ${failed}`
-      );
-    }
+  } finally {
+    await mongoose.disconnect();
   }
 
-  console.log('\nHospital import finished.');
-  console.log({
-    total: records.length,
-    inserted,
-    updated,
-    skipped,
-    failed
-  });
+  console.log('\n========================================');
+  console.log(' IMPORT REPORT');
+  console.log('========================================');
 
-  await mongoose.disconnect();
+  console.log(`Total registry records: ${records.length}`);
+  console.log(`New facilities:         ${inserted}`);
+  console.log(`Existing facilities:    ${updated}`);
+  console.log(`Skipped:                ${skipped}`);
+  console.log(`Duplicate registrations: ${duplicates}`);
+  console.log(`Failed:                 ${failed}`);
+
+  if (!APPLY_CHANGES) {
+    console.log('\nDRY RUN COMPLETE.');
+    console.log('No hospital records were created or updated.');
+  } else {
+    console.log('\nIMPORT COMPLETE.');
+    console.log('Registry import changes were saved.');
+  }
+
+  if (failures.length > 0) {
+    console.log('\nFirst failed records:');
+    console.log(JSON.stringify(failures.slice(0, 10), null, 2));
+  }
 }
 
 main().catch(async (error) => {
-  console.error('Hospital import failed:', error.message);
+  console.error('\nIMPORT STOPPED:', error.message);
 
   if (mongoose.connection.readyState !== 0) {
     await mongoose.disconnect();
@@ -209,7 +355,3 @@ main().catch(async (error) => {
 
   process.exitCode = 1;
 });
-
-if (town && (!hospital || !hospital.address)) {
-  values.address = town;
-}

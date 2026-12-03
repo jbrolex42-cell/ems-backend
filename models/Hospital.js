@@ -14,7 +14,8 @@ const HOSPITAL_TYPES = [
   'public',
   'private',
   'faith_based',
-  'NGO'
+  'NGO',
+  'unknown'
 ];
 
 const KEPH_LEVELS = [
@@ -30,7 +31,9 @@ const REGISTRY_OPERATIONAL_STATUSES = [
   'INACTIVE',
   'CLOSED',
   'UNKNOWN',
-  'DEC_CASE'
+  'DEC_CASE',
+  'DEREGISTERED',
+  'SUSPENDED'
 ];
 
 const hospitalSchema = new mongoose.Schema(
@@ -52,7 +55,7 @@ const hospitalSchema = new mongoose.Schema(
     type: {
       type: String,
       enum: HOSPITAL_TYPES,
-      default: 'public'
+      default: 'unknown'
     },
 
     // Normalized KEPH level.
